@@ -1,5 +1,12 @@
 # Reponizer Changelog
 
+## [Push] - {PR_MERGE_DATE}
+
+- Push (`⌘S`): pushes the checked-out branch's new commits to its branch on `origin`, never forced. A branch that has diverged from `origin`, or tracks another remote (such as a fork's upstream), is not pushed and the toast says why; when `origin` got new commits since the last fetch, it asks you to pull first
+- Publish Branch now shares that shortcut: on a branch that was never pushed, `⌘S` offers to publish it
+- Push All (`⌘⇧S`) lists every repository with something to push: new commits on a tracked branch are selected, never-pushed branches are not, and repositories that can't be pushed are listed with the reason. Deselect what should stay local, then push the rest with `⌘S`
+- New "Unpushed" filter, an "unpublished" tag on branches that were never pushed, and an "Unpushed" section in the menu bar that opens the list on that filter
+
 ## [Sync Progress] - {PR_MERGE_DATE}
 
 - A fetch or pull that fails because the SSH agent didn't sign now says so, instead of git's "Could not read from remote repository": 1Password, for one, only flags its menu bar icon when Raycast or Tinycast asks for a key, and gives up after a minute unless you approve the request there

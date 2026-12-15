@@ -2,7 +2,6 @@ import {
   Action,
   ActionPanel,
   Alert,
-  Clipboard,
   Icon,
   Keyboard,
   LaunchType,
@@ -24,15 +23,13 @@ import { git } from "../lib/git";
 import { OffloadBlockedError, offloadRepo, restoreOffloaded } from "../lib/offload";
 import {
   OpResult,
-  failureReport,
   fetchRepo,
-  hasUnpublishedBranch,
-  publishBranch,
   pullRepo,
   pruneEmptyParents,
+  pushRepo,
+  pushStateOf,
   relocateRepo,
   runOnRepos,
-  summarizeResults,
 } from "../lib/ops";
 import { isRunning, launchSync, readSyncRun, recordSyncResults, SYNC_WORDS, type SyncOp } from "../lib/syncState";
 import {
@@ -48,8 +45,10 @@ import type { SortOrder } from "../lib/sorting";
 import { SORT_ORDERS } from "../lib/sorting";
 import { openInTerminal } from "../lib/terminal";
 import type { OffloadedRepo, Protocol, Repo, RepoEntry } from "../lib/types";
-import { describeTransition, errorDetails, errorMessage, formatBytes, tildify } from "../lib/util";
+import { describeTransition, errorMessage, formatBytes, tildify } from "../lib/util";
 import { CreateRepoForm } from "./CreateRepoForm";
+import { PUSH_SHORTCUT, PushView } from "./PushView";
+import { OperationFailure, bulkOutcome, withToast } from "./withToast";
 import { ForkView } from "./ForkView";
 import { RemoteForm, RemotesView } from "./RemotesView";
 
@@ -60,34 +59,6 @@ interface ActionContext {
   setShowDetail: (value: boolean) => void;
   sortOrder: SortOrder;
   setSortOrder: (order: SortOrder) => void;
-}
-
-/** Failure that carries its own toast action (e.g. “Copy Failures” with a detailed report). */
-class OperationFailure extends Error {
-  constructor(
-    message: string,
-    public readonly primaryAction?: Toast.ActionOptions,
-  ) {
-    super(message);
-    this.name = "OperationFailure";
-  }
-}
-
-async function withToast(title: string, work: (toast: Toast) => Promise<string | void>): Promise<void> {
-  const toast = await showToast({ style: Toast.Style.Animated, title });
-  try {
-    const message = await work(toast);
-    toast.style = Toast.Style.Success;
-    if (message) toast.message = message;
-  } catch (error) {
-    toast.style = Toast.Style.Failure;
-    toast.title = title;
-    toast.message = errorMessage(error);
-    toast.primaryAction =
-      error instanceof OperationFailure && error.primaryAction
-        ? error.primaryAction
-        : { title: "Copy Error", onAction: () => Clipboard.copy(errorDetails(error)) };
-  }
 }
 
 function OpenActions({ entry }: { entry: RepoEntry }) {
@@ -217,14 +188,7 @@ function bulkAction(
         },
       });
       await ctl.refreshEntries(repos.map((r) => r.fullPath));
-      const { ok, skipped, failed } = summarizeResults(results);
-      if (failed.length > 0) {
-        throw new OperationFailure(`${ok} ok · ${skipped} skipped · ${failed.length} failed`, {
-          title: "Copy Failures",
-          onAction: () => Clipboard.copy(failureReport(failed)),
-        });
-      }
-      return `${ok} ok · ${skipped} skipped`;
+      return bulkOutcome(results);
     });
 }
 
@@ -269,6 +233,19 @@ function SyncActions({ entry, ctl }: ActionContext) {
     });
 
   const branch = repo.status?.branch ?? "HEAD";
+  const pushState = pushStateOf(repo);
+
+  const pushOne = () =>
+    withToast(`Pushing ${repo.name}…`, async () => {
+      // A blocked push still answers ⌘S, with the reason instead of a git call.
+      if (pushState?.kind === "blocked") throw new Error(`Not pushed: ${pushState.reason}`);
+      const result = await pushRepo(repo);
+      if (!result.ok) throw new Error(result.error);
+      await ctl.reconcile(repo.fullPath);
+      if (result.skipped) return `Skipped: ${result.skipped}`;
+      return pushState?.kind === "push" ? `Pushed ↑${pushState.ahead} to origin/${branch}` : "Pushed";
+    });
+
   const publish = async () => {
     const confirmed = await confirmAlert({
       title: "Publish Branch to Origin",
@@ -277,7 +254,8 @@ function SyncActions({ entry, ctl }: ActionContext) {
     });
     if (!confirmed) return;
     await withToast(`Publishing ${branch}…`, async () => {
-      await publishBranch(repo.fullPath);
+      const result = await pushRepo(repo);
+      if (!result.ok) throw new Error(result.error);
       await ctl.reconcile(repo.fullPath);
       return `Tracking origin/${branch}`;
     });
@@ -292,7 +270,11 @@ function SyncActions({ entry, ctl }: ActionContext) {
         shortcut={{ modifiers: ["opt"], key: "p" }}
         onAction={pullOne}
       />
-      {hasUnpublishedBranch(repo) && <Action title="Publish Branch" icon={Icon.Upload} onAction={publish} />}
+      {pushState?.kind === "publish" ? (
+        <Action title="Publish Branch" icon={Icon.Upload} shortcut={PUSH_SHORTCUT} onAction={publish} />
+      ) : (
+        pushState && <Action title="Push" icon={Icon.Upload} shortcut={PUSH_SHORTCUT} onAction={pushOne} />
+      )}
       <Action
         title="Fetch All"
         icon={Icon.ArrowDown}
@@ -304,6 +286,14 @@ function SyncActions({ entry, ctl }: ActionContext) {
         icon={Icon.Download}
         shortcut={{ modifiers: ["opt", "shift"], key: "p" }}
         onAction={startSync("pull")}
+      />
+      <Action.Push
+        title="Push All…"
+        icon={Icon.Upload}
+        // ⌘⇧S is Raycast's Common.Duplicate, but nothing here duplicates: it pairs with Push's ⌘S.
+        // eslint-disable-next-line @raycast/prefer-common-shortcut
+        shortcut={{ modifiers: ["cmd", "shift"], key: "s" }}
+        target={<PushView ctl={ctl} />}
       />
     </ActionPanel.Section>
   );

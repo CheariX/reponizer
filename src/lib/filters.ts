@@ -1,3 +1,4 @@
+import { needsPush } from "./ops";
 import { totalChanges } from "./status";
 import { SYNC_WORDS, type SyncFailure } from "./syncState";
 import type { RemoteCheckState, RepoEntry } from "./types";
@@ -8,6 +9,7 @@ export type Filter =
   | "remote-issues"
   | "dirty"
   | "unsynced"
+  | "unpushed"
   | "forks"
   | "fork-behind"
   | "offloaded"
@@ -65,6 +67,10 @@ export function matchesFilter(entry: RepoEntry, filter: Filter, syncFailure?: Sy
   }
   if (filter === "unsynced") {
     return entry.kind === "repo" && !!entry.status && (entry.status.ahead > 0 || entry.status.behind > 0);
+  }
+  if (filter === "unpushed") {
+    // A hint, not a problem: committed work waits for its push (or its branch for publishing).
+    return entry.kind === "repo" && needsPush(entry);
   }
   if (filter === "forks") {
     return entry.kind === "repo" && !!entry.fork;
