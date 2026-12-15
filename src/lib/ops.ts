@@ -120,9 +120,63 @@ export function hasUnpublishedBranch(repo: Repo): boolean {
   return !!repo.origin && !!repo.status && !repo.status.detached && !repo.status.upstream && !!repo.lastCommitAt;
 }
 
+const PUBLISH_ARGS = ["push", "--set-upstream", "origin", "HEAD"] as const;
+
 /** Push the checked-out branch to origin under the same name and track it from now on. */
 export async function publishBranch(fullPath: string): Promise<void> {
-  await git(fullPath, ["push", "--set-upstream", "origin", "HEAD"], { timeoutMs: NETWORK_TIMEOUT });
+  await retryDroppedConnection(fullPath, [...PUBLISH_ARGS]);
+}
+
+/**
+ * What a push of the checked-out branch would do: `push` its commits to origin/<branch>, `publish` a
+ * branch without upstream, or nothing (`blocked` says why, undefined: there is nothing to push).
+ */
+export type PushState = { kind: "push"; ahead: number } | { kind: "publish" } | { kind: "blocked"; reason: string };
+
+export function pushStateOf(repo: Repo): PushState | undefined {
+  const status = repo.status;
+  if (repo.error || !status || status.detached) return undefined;
+  if (!status.upstream) return hasUnpublishedBranch(repo) ? { kind: "publish" } : undefined;
+  if (status.ahead === 0) return undefined;
+  // Only ever to origin under the same name: a branch tracking another remote (a fork's upstream) or
+  // another branch name is no everyday push.
+  if (status.upstream !== `origin/${status.branch}`) {
+    return { kind: "blocked", reason: `tracks ${status.upstream}, not origin/${status.branch}` };
+  }
+  if (status.behind > 0) return { kind: "blocked", reason: `diverged from ${status.upstream}, pull or rebase first` };
+  return { kind: "push", ahead: status.ahead };
+}
+
+/** Whether the checked-out branch has something to push or publish. */
+export function needsPush(repo: Repo): boolean {
+  const state = pushStateOf(repo);
+  return state?.kind === "push" || state?.kind === "publish";
+}
+
+/**
+ * Pushes the checked-out branch to origin, or publishes it without upstream. Never forced: a remote
+ * with new commits rejects the push, and the result says so.
+ */
+export async function pushRepo(repo: Repo): Promise<OpResult> {
+  const base = { fullPath: repo.fullPath, relativePath: repo.relativePath };
+  const state = pushStateOf(repo);
+  if (!state) return { ...base, ok: true, skipped: "nothing to push" };
+  if (state.kind === "blocked") return { ...base, ok: true, skipped: state.reason };
+  try {
+    // Pushing again after a dropped connection is harmless: the refs either moved or they didn't.
+    await retryDroppedConnection(
+      repo.fullPath,
+      state.kind === "publish" ? [...PUBLISH_ARGS] : ["push", "origin", "HEAD"],
+    );
+    return { ...base, ok: true };
+  } catch (error) {
+    const result = failed(base, error);
+    // git's last error line only says "failed to push some refs"; the reason sits in the "[rejected]" line.
+    if (result.details?.includes("[rejected]")) {
+      result.error = "origin has commits this branch doesn't have yet: pull first, then push again";
+    }
+    return result;
+  }
 }
 
 export interface RunListener {

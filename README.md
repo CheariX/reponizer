@@ -16,10 +16,10 @@ Reponizer keeps a large, structured git repository folder organized. It works wi
 - **Projects** *(optional)* — keep work in progress that is on no host in a projects folder next to your repositories: every folder in it is one project, with or without git. Projects show up in the same list with a “project” tag and their own filter; *Create Repository* makes new ones, *Initialize Git Repository* adds git to one, and once a project has an origin, *Relocate Folder to Match Origin* moves it among your repositories
 - **Clone into structure** — paste any git URL (or a bare `github.com/owner/repo` path) and it lands in the right folder, keeping the protocol you pasted; you can also clone straight into a fork of your own
 - **Fetch / Pull everything** — bulk fetch and safe fast-forward pulls that run in the background, with live progress on top of Search Repositories, failed repositories flagged (and listed by the *Sync Failures* filter) until they succeed, optionally once a day
-- **Publish Branch** — push a branch that has never been pushed to `origin` and track it from then on
+- **Push** — push the current branch's new commits to `origin` (`⌘S`), never forced; a branch that was never pushed is published and tracked from then on. *Push All* (`⌘⇧S`) lists every repository with something to push, so you can deselect what should stay local first; the *Unpushed* filter and the menu bar show what is waiting
 - **Offload local copies** — verify a repo is fully pushed, then free its disk space while keeping a placeholder; re-download it anytime
 - **Export / import** — mirror your repository list across machines via a JSON file or the Raycast-synced snapshot
-- **Menu bar health check** *(optional)* — a quiet counter of repositories that need attention
+- **Menu bar health check** *(optional)* — a quiet counter of repositories that need attention, plus the ones with unpushed work
 - **Quick actions** — open in your editor, terminal, Finder, or on the remote host's website; copy paths and URLs; move repos to the Trash
 
 ## Screenshots

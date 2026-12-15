@@ -1,5 +1,6 @@
 import { Color, Icon, List } from "@raycast/api";
 import { isExpectedRemoteState } from "../lib/filters";
+import { hasUnpublishedBranch } from "../lib/ops";
 import { protocolOf } from "../lib/remotes";
 import type { SortOrder } from "../lib/sorting";
 import { lastActivityOf } from "../lib/sorting";
@@ -65,6 +66,9 @@ function repoAccessories(repo: Repo): List.Item.Accessory[] {
         tag: { value: parts.filter(Boolean).join(" "), color: Color.Orange },
         tooltip: `${status.ahead} ahead, ${status.behind} behind ${status.upstream ?? "upstream"}`,
       });
+    }
+    if (hasUnpublishedBranch(repo)) {
+      accessories.push({ tag: { value: "unpublished", color: Color.Blue }, tooltip: "Branch not on origin yet" });
     }
     accessories.push({
       icon: Icon.Code,

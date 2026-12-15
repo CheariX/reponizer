@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { readCachedIndex, rebuildIndex } from "./lib/cache";
 import { getConfig } from "./lib/config";
 import { attentionReasons } from "./lib/filters";
+import { pushStateOf } from "./lib/ops";
 import { readSyncFailures } from "./lib/syncState";
 import { relativeTime } from "./lib/util";
 
@@ -19,6 +20,17 @@ export default function Command() {
     return index.entries
       .map((entry) => ({ entry, reasons: attentionReasons(entry, syncFailures[entry.fullPath]) }))
       .filter(({ reasons }) => reasons.length > 0);
+  }, [index]);
+
+  // A hint beside the problems, not one of them: committed work that waits for its push.
+  const unpushed = useMemo(() => {
+    if (!index) return [];
+    return index.entries.flatMap((entry) => {
+      const state = entry.kind === "repo" ? pushStateOf(entry) : undefined;
+      if (state?.kind === "push") return [{ entry, subtitle: `↑${state.ahead}` }];
+      if (state?.kind === "publish") return [{ entry, subtitle: "Unpublished branch" }];
+      return [];
+    });
   }, [index]);
 
   const rescan = async () => {
@@ -56,6 +68,27 @@ export default function Command() {
             />
           ))}
           {problems.length > MAX_ITEMS && <MenuBarExtra.Item title={`… and ${problems.length - MAX_ITEMS} more`} />}
+        </MenuBarExtra.Section>
+      )}
+      {unpushed.length > 0 && (
+        <MenuBarExtra.Section title={`Unpushed (${unpushed.length})`}>
+          {unpushed.slice(0, MAX_ITEMS).map(({ entry, subtitle }) => (
+            <MenuBarExtra.Item
+              key={entry.relativePath}
+              title={entry.relativePath}
+              subtitle={subtitle}
+              icon={Icon.Upload}
+              onAction={() => open(entry.fullPath, config.editorApp)}
+            />
+          ))}
+          {unpushed.length > MAX_ITEMS && <MenuBarExtra.Item title={`… and ${unpushed.length - MAX_ITEMS} more`} />}
+          <MenuBarExtra.Item
+            title="Show Unpushed in Reponizer"
+            icon={Icon.List}
+            onAction={() =>
+              launchCommand({ name: "search-repos", type: LaunchType.UserInitiated, context: { filter: "unpushed" } })
+            }
+          />
         </MenuBarExtra.Section>
       )}
       <MenuBarExtra.Section>
