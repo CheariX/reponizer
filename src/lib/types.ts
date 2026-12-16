@@ -82,8 +82,22 @@ export interface Repo extends RepoEntryBase {
   headMovedAt?: string;
   /** Relative paths of other repos sharing the same normalized origin. */
   duplicateOf?: string[];
+  /** Commands the repository's own config and hooks run; absent when none. */
+  configCommands?: ConfigCommands;
   /** Set when the repo could not be inspected (corrupt .git, git failure, …). */
   error?: string;
+}
+
+/** What a repository's own `.git` runs (`configCommands.ts`). */
+export interface ConfigCommands {
+  /** Short names: config keys ("core.fsmonitor") and hooks ("hook post-checkout"). */
+  items: string[];
+  /** The config entries as "name=value". */
+  details: string[];
+  /** Hash over entries and hook contents: trust holds while it stays the same. */
+  fingerprint: string;
+  /** The user trusted exactly this state. */
+  trusted: boolean;
 }
 
 export interface OffloadedRepo extends RepoEntryBase {

@@ -74,12 +74,21 @@ export function attentionReasons(entry: RepoEntry, syncFailure?: SyncFailure): s
   if (!isExpectedRemoteState(entry.remoteCheck.state) && entry.remoteCheck.state !== "unknown") {
     reasons.push(entry.remoteCheck.message);
   }
+  if (entry.configCommands && !entry.configCommands.trusted) {
+    reasons.push(`Git config runs commands: ${summarizeCommands(entry.configCommands.items)}`);
+  }
   if (entry.duplicateOf?.length) reasons.push(`Same origin as ${entry.duplicateOf.join(", ")}`);
   if (entry.status) {
     if (entry.status.conflicted > 0) reasons.push("Merge conflicts");
     if (entry.status.ahead > 0 && entry.status.behind > 0) reasons.push("Diverged from upstream");
   }
   return reasons;
+}
+
+/** The first few items, then how many more. */
+export function summarizeCommands(items: string[], shown = 3): string {
+  const more = items.length - shown;
+  return items.slice(0, shown).join(", ") + (more > 0 ? ` +${more}` : "");
 }
 
 export function matchesFilter(entry: RepoEntry, filter: Filter, syncFailure?: SyncFailure): boolean {

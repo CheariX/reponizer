@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getConfig } from "./config";
 import { inspectFork } from "./fork";
+import { inspectConfigCommands } from "./configCommands";
 import { git } from "./git";
 import { checkProjectRemotes, checkRemotes, normalizeRemoteUrl } from "./remotes";
 import { findProjectDirs, findRepoDirs, isProjectPath, OFFLOAD_FILE } from "./scan";
@@ -69,12 +70,13 @@ async function headReflogTime(fullPath: string): Promise<string | undefined> {
 export async function inspectRepo(root: string, fullPath: string, protocol: Protocol): Promise<Repo> {
   const base = baseFields(root, fullPath);
   try {
-    const [remotesOut, statusOut, stashOut, lastCommitAt, headMovedAt] = await Promise.all([
+    const [remotesOut, statusOut, stashOut, lastCommitAt, headMovedAt, configCommands] = await Promise.all([
       git(fullPath, ["remote", "-v"]),
       git(fullPath, ["status", "--porcelain=v2", "--branch"]),
       git(fullPath, ["stash", "list", "--format=%gd"]),
       git(fullPath, ["log", "-1", "--format=%cI"]).catch(() => undefined), // fails on empty repos
       headReflogTime(fullPath),
+      inspectConfigCommands(fullPath),
     ]);
     const remotes = parseRemoteLines(remotesOut);
     const stashes = stashOut ? stashOut.split("\n").filter(Boolean).length : 0;
@@ -98,6 +100,7 @@ export async function inspectRepo(root: string, fullPath: string, protocol: Prot
       fork,
       lastCommitAt: lastCommitAt || undefined,
       headMovedAt,
+      configCommands,
     };
   } catch (error) {
     return {

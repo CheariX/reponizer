@@ -17,7 +17,8 @@ import {
 } from "@raycast/api";
 import type { RepoIndexController } from "../hooks/useRepoIndex";
 import { getConfig, type PrimaryAction } from "../lib/config";
-import { hostOf } from "../lib/filters";
+import { setTrusted } from "../lib/configCommands";
+import { hostOf, summarizeCommands } from "../lib/filters";
 import { pushToOrigin, syncForkRepo, upstreamCandidates } from "../lib/fork";
 import { git } from "../lib/git";
 import { OffloadBlockedError, offloadRepo, restoreOffloaded } from "../lib/offload";
@@ -261,6 +262,44 @@ function FolderActions({ entry, ctl }: ActionContext) {
   return (
     <ActionPanel.Section title="Git">
       <Action title="Initialize Git Repository" icon={Icon.Plus} onAction={initialize} />
+    </ActionPanel.Section>
+  );
+}
+
+/** Trusting what a repository's own git config and hooks run, as it is now; any change revokes it. */
+function ConfigCommandActions({ entry, ctl }: ActionContext) {
+  if (entry.kind !== "repo" || !entry.configCommands) return null;
+  const commands = entry.configCommands;
+  const trust = async () => {
+    const confirmed = await confirmAlert({
+      title: "Trust What This Repository's Git Config Runs?",
+      message: `${summarizeCommands(commands.items, 4)}\n\nAny change makes it untrusted again.`,
+      primaryAction: { title: "Trust" },
+    });
+    if (!confirmed) return;
+    await withToast("Trusting git config…", async () => {
+      setTrusted(entry.fullPath, commands.fingerprint);
+      await ctl.reconcile(entry.fullPath);
+      return "Git config trusted";
+    });
+  };
+  const revoke = () =>
+    withToast("Revoking trust…", async () => {
+      setTrusted(entry.fullPath, undefined);
+      await ctl.reconcile(entry.fullPath);
+      return "Git config no longer trusted";
+    });
+  return (
+    <ActionPanel.Section title="Git Config">
+      {commands.trusted ? (
+        <Action title="Stop Trusting Git Config" icon={Icon.XMarkCircle} onAction={revoke} />
+      ) : (
+        commands.fingerprint && <Action title="Trust Git Config" icon={Icon.CheckCircle} onAction={trust} />
+      )}
+      <Action.CopyToClipboard
+        title="Copy Git Config Commands"
+        content={[...commands.details, ...commands.items.filter((item) => item.startsWith("hook "))].join("\n")}
+      />
     </ActionPanel.Section>
   );
 }
@@ -714,6 +753,7 @@ export function RepoActions(props: ActionContext) {
       <FolderActions {...props} />
       <SyncActions {...props} />
       <RemoteActions {...props} />
+      <ConfigCommandActions {...props} />
       <ForkActions {...props} />
       <StorageActions {...props} />
       <IndexActions {...props} />

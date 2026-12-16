@@ -1,5 +1,10 @@
 # Reponizer Changelog
 
+## [Git Safety] - {PR_MERGE_DATE}
+
+- Repositories whose own git config or hooks run commands are flagged: a terminal icon on the row, a reason under "Needs Attention", and every entry in the detail panel (such as `core.fsmonitor`, a filter or pager command, an include, or an executable hook in `.git/hooks`; the hooks `git lfs install` writes are recognized as long as they are unchanged). Anything that can write to a repository folder, a dev container or a coding agent for one, can plant these, and git runs them with your rights, in your shell prompt as much as in Reponizer. Trust what you know (husky's `core.hooksPath`, your own hooks) with "Trust Git Config"; any later change asks again
+- Reponizer's own git calls no longer run what a repository's config names for `core.fsmonitor`, nor its hooks, except for Pull, Push, Sync from Upstream, cloning, and creating a repository, where hooks such as git-lfs' are part of the job. Scans also no longer write the index
+
 ## [Primary Action] - {PR_MERGE_DATE}
 
 - New "Primary Action" preference: choose what Enter does on a repository — Open in Editor (still the default), Open in Terminal, Show in Finder, Show Details, or Open on Remote Host. Launchers like Tinycast run it on a click too, so Show Details turns a click into selecting a repository with its details. When the editor isn't primary it moves to `⌘↵`, and Show in Finder to `⌘⇧↵`
