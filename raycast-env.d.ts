@@ -61,7 +61,14 @@ declare namespace Preferences {
   /** Preferences accessible in the `import-repos` command */
   export type ImportRepos = ExtensionPreferences & {}
   /** Preferences accessible in the `menubar-status` command */
-  export type MenubarStatus = ExtensionPreferences & {}
+  export type MenubarStatus = ExtensionPreferences & {
+  /** Show Sections - Repositories with a problem to fix: a remote that doesn't match the folder, conflicts, a diverged branch, or a failed fetch or pull. Only this section colors the menu bar icon and puts a count on it. */
+  "showAttention": boolean,
+  /** undefined - Repositories with changes to tracked files. Untracked files alone don't count. */
+  "showUncommitted": boolean,
+  /** undefined - Repositories with commits waiting for a push, or a branch that was never published. */
+  "showUnpushed": boolean
+}
 }
 
 declare namespace Arguments {

@@ -42,8 +42,9 @@ export function totalChanges(status: RepoStatus): number {
   return status.staged + status.unstaged + status.untracked + status.conflicted;
 }
 
-export function isClean(status: RepoStatus): boolean {
-  return totalChanges(status) === 0;
+/** Changes to tracked files (staged, unstaged, conflicted): work that a commit would take, unlike untracked files. */
+export function trackedChanges(status: RepoStatus): number {
+  return status.staged + status.unstaged + status.conflicted;
 }
 
 export function isInSync(status: RepoStatus): boolean {

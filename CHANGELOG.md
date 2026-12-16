@@ -1,5 +1,14 @@
 # Reponizer Changelog
 
+## [Uncommitted Changes] - {PR_MERGE_DATE}
+
+- Uncommitted changes and untracked files are shown apart: a yellow pencil counts changes to tracked files, a muted question mark counts untracked files and folders, so a stray `.DS_Store` or a local `.vscode/` no longer looks like forgotten work
+- New filters: "Uncommitted Changes" lists repositories with changes to tracked files, "Untracked Files" those with untracked files; "Dirty" (the former "Uncommitted Changes") still lists both. Search Projects gets the same "Dirty" and "Uncommitted Changes" filters
+- Pull All, Pull and Sync from Upstream no longer skip a repository just because it has untracked files; git still refuses when a pull would overwrite one
+- Offload now always checks for untracked files, also when git is configured not to show them (`status.showUntrackedFiles=no`)
+- The menu bar gets an "Uncommitted" section beside "Needs Attention" and "Unpushed"; each section shows its count and ends with an item that opens the list on the matching filter
+- Choose which of the three sections the menu bar shows in the Repository Health command's preferences (all by default)
+
 ## [Primary Action] - {PR_MERGE_DATE}
 
 - New "Primary Action" preference: choose what Enter does on a repository — Open in Editor (still the default), Open in Terminal, Show in Finder, Show Details, or Open on Remote Host. Launchers like Tinycast run it on a click too, so Show Details turns a click into selecting a repository with its details. When the editor isn't primary it moves to `⌘↵`, and Show in Finder to `⌘⇧↵`
@@ -10,7 +19,6 @@
 - Publish Branch now shares that shortcut: on a branch that was never pushed, `⌘S` offers to publish it
 - Push All (`⌘⇧S`) lists every repository with something to push: new commits on a tracked branch are selected, never-pushed branches are not, and repositories that can't be pushed are listed with the reason. Deselect what should stay local, then push the rest with `⌘S`
 - New "Unpushed" filter, an "unpublished" tag on branches that were never pushed, and an "Unpushed" section in the menu bar that opens the list on that filter
-- The menu bar's "Needs Attention" section shows its count and opens the list on the "Needs Attention" filter, like the "Unpushed" one
 
 ## [Sync Progress] - {PR_MERGE_DATE}
 

@@ -5,7 +5,7 @@ Reponizer keeps a large, structured git repository folder organized. It works wi
 ## Features
 
 - **Hierarchical overview** — all repositories grouped by host and owner, instantly searchable with the best matches first; or sorted by last activity, name, or size from the filter dropdown (`⌥⌘S`)
-- **Repo status at a glance** — branch, ahead/behind counts, uncommitted changes, merge conflicts, stashes, and size on disk
+- **Repo status at a glance** — branch, ahead/behind counts, uncommitted changes and untracked files (counted apart), merge conflicts, stashes, and size on disk
 - **Remote auditing** — flags repos whose `origin` does not match their location (and repos without any remote), with one-key auto-fix, folder relocation, and duplicate detection
 - **Remote management** — add, edit, rename, and delete remotes; switch any remote between SSH and HTTPS
 - **Host aliases** — keep short folder names like `buw` for long hosts like `git.uni-wuppertal.de`; auditing, cloning, and relocation all understand the mapping
@@ -19,7 +19,7 @@ Reponizer keeps a large, structured git repository folder organized. It works wi
 - **Push** — push the current branch's new commits to `origin` (`⌘S`), never forced; a branch that was never pushed is published and tracked from then on. *Push All* (`⌘⇧S`) lists every repository with something to push, so you can deselect what should stay local first; the *Unpushed* filter and the menu bar show what is waiting
 - **Offload local copies** — verify a repo is fully pushed, then free its disk space while keeping a placeholder; re-download it anytime
 - **Export / import** — mirror your repository list across machines via a JSON file or the Raycast-synced snapshot
-- **Menu bar health check** *(optional)* — a quiet counter of repositories that need attention, plus the ones with unpushed work
+- **Menu bar health check** *(optional)* — a quiet counter of repositories that need attention, plus the ones with uncommitted or unpushed work; pick the sections you want in its preferences
 - **Quick actions** — open in your editor, terminal, Finder, or on the remote host's website; copy paths and URLs; move repos to the Trash
 
 ## Screenshots
@@ -58,7 +58,7 @@ Reponizer works out of the box if your repositories live in `~/repos` in a `host
 | **Clone Repository** | Clone a URL into the correct place in the folder structure |
 | **Create Repository** | Create a new repository in the folder structure, ready to publish to its host |
 | **Create Project** | Create a new project in your projects folder, with or without git |
-| **Fetch All / Pull All Repositories** | Bulk sync; pulls are fast-forward only and skip dirty repos |
+| **Fetch All / Pull All Repositories** | Bulk sync; pulls are fast-forward only and skip repos with uncommitted changes (untracked files alone don't stop them) |
 | **Pull All Repositories Daily** | Pull All once a day in the background (disabled by default; enable it in Raycast settings) |
 | **Export / Import Repository List** | Mirror the repo list across machines |
 | **Repository Health** | Menu bar overview (disabled by default; enable it in Raycast settings) |

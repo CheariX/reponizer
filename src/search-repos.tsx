@@ -56,7 +56,9 @@ function FilterDropdown({
         <List.Dropdown.Item title="All Repositories" value="all" icon={Icon.Folder} />
         <List.Dropdown.Item title="Needs Attention" value="attention" icon={Icon.Warning} />
         <List.Dropdown.Item title="Remote Issues" value="remote-issues" icon={Icon.Globe} />
-        <List.Dropdown.Item title="Uncommitted Changes" value="dirty" icon={Icon.Pencil} />
+        <List.Dropdown.Item title="Dirty" value="dirty" icon={Icon.Pencil} />
+        <List.Dropdown.Item title="Uncommitted Changes" value="uncommitted" icon={Icon.Pencil} />
+        <List.Dropdown.Item title="Untracked Files" value="untracked" icon={Icon.QuestionMarkCircle} />
         <List.Dropdown.Item title="Ahead / Behind" value="unsynced" icon={Icon.ArrowClockwise} />
         <List.Dropdown.Item title="Unpushed" value="unpushed" icon={Icon.Upload} />
         <List.Dropdown.Item title="Forks" value="forks" icon={Icon.Duplicate} />

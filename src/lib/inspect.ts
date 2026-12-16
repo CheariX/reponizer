@@ -71,7 +71,7 @@ export async function inspectRepo(root: string, fullPath: string, protocol: Prot
   try {
     const [remotesOut, statusOut, stashOut, lastCommitAt, headMovedAt] = await Promise.all([
       git(fullPath, ["remote", "-v"]),
-      git(fullPath, ["status", "--porcelain=v2", "--branch"]),
+      git(fullPath, ["status", "--porcelain=v2", "--branch", "--untracked-files=normal"]),
       git(fullPath, ["stash", "list", "--format=%gd"]),
       git(fullPath, ["log", "-1", "--format=%cI"]).catch(() => undefined), // fails on empty repos
       headReflogTime(fullPath),

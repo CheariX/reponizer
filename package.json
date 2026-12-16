@@ -113,7 +113,34 @@
       "description": "Menu bar overview of repositories that need attention.",
       "mode": "menu-bar",
       "interval": "1h",
-      "disabledByDefault": true
+      "disabledByDefault": true,
+      "preferences": [
+        {
+          "name": "showAttention",
+          "type": "checkbox",
+          "required": false,
+          "default": true,
+          "title": "Show Sections",
+          "label": "Needs Attention",
+          "description": "Repositories with a problem to fix: a remote that doesn't match the folder, conflicts, a diverged branch, or a failed fetch or pull. Only this section colors the menu bar icon and puts a count on it."
+        },
+        {
+          "name": "showUncommitted",
+          "type": "checkbox",
+          "required": false,
+          "default": true,
+          "label": "Uncommitted",
+          "description": "Repositories with changes to tracked files. Untracked files alone don't count."
+        },
+        {
+          "name": "showUnpushed",
+          "type": "checkbox",
+          "required": false,
+          "default": true,
+          "label": "Unpushed",
+          "description": "Repositories with commits waiting for a push, or a branch that was never published."
+        }
+      ]
     }
   ],
   "preferences": [

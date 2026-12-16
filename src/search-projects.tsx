@@ -32,6 +32,7 @@ const FILTER_ICONS: Record<ProjectFilter, Image.ImageLike> = {
   git: Icon.Code,
   "no-git": Icon.Folder,
   dirty: Icon.Pencil,
+  uncommitted: Icon.Pencil,
 };
 
 function readFilter(): ProjectFilter {

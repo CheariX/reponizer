@@ -5,7 +5,7 @@ import { git } from "./git";
 import { parseRemoteLines } from "./inspect";
 import { parseRemoteUrl } from "./remotes";
 import { OFFLOAD_FILE } from "./scan";
-import { parseStatus } from "./status";
+import { parseStatus, trackedChanges } from "./status";
 import type { OffloadedRepo, RemoteInfo, Repo } from "./types";
 import { pluralize } from "./util";
 
@@ -61,7 +61,7 @@ async function findUnsyncedState(repo: Repo): Promise<string[]> {
   await git(repo.fullPath, ["fetch", "origin", "--prune"], { timeoutMs: 60_000 });
 
   const [statusOut, stashOut, branchesOut] = await Promise.all([
-    git(repo.fullPath, ["status", "--porcelain=v2", "--branch"]),
+    git(repo.fullPath, ["status", "--porcelain=v2", "--branch", "--untracked-files=normal"]),
     git(repo.fullPath, ["stash", "list", "--format=%gd"]),
     git(repo.fullPath, [
       "for-each-ref",
@@ -72,7 +72,7 @@ async function findUnsyncedState(repo: Repo): Promise<string[]> {
 
   const stashes = stashOut ? stashOut.split("\n").filter(Boolean).length : 0;
   const status = parseStatus(statusOut, stashes);
-  const changes = status.staged + status.unstaged + status.conflicted;
+  const changes = trackedChanges(status);
   if (changes > 0) problems.push(pluralize(changes, "uncommitted change"));
   if (status.untracked > 0) problems.push(pluralize(status.untracked, "untracked file"));
   if (stashes > 0) problems.push(pluralize(stashes, "stash", "stashes"));

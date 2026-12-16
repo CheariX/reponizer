@@ -1,5 +1,5 @@
 import { needsPush } from "./ops";
-import { totalChanges } from "./status";
+import { trackedChanges } from "./status";
 import { SYNC_WORDS, type SyncFailure } from "./syncState";
 import type { RemoteCheckState, RepoEntry } from "./types";
 
@@ -8,6 +8,8 @@ const STATUS_FILTERS = [
   "attention",
   "remote-issues",
   "dirty",
+  "uncommitted",
+  "untracked",
   "unsynced",
   "unpushed",
   "forks",
@@ -27,13 +29,14 @@ export function isFilter(value: unknown): value is Filter {
 }
 
 /** Filters of Search Projects. */
-export type ProjectFilter = "all" | "git" | "no-git" | "dirty";
+export type ProjectFilter = "all" | "git" | "no-git" | "dirty" | "uncommitted";
 
 export const PROJECT_FILTERS: { value: ProjectFilter; title: string }[] = [
   { value: "all", title: "All Projects" },
   { value: "git", title: "With Git" },
   { value: "no-git", title: "Without Git" },
-  { value: "dirty", title: "Uncommitted Changes" },
+  { value: "dirty", title: "Dirty" },
+  { value: "uncommitted", title: "Uncommitted Changes" },
 ];
 
 export function isProjectFilter(value: unknown): value is ProjectFilter {
@@ -43,7 +46,7 @@ export function isProjectFilter(value: unknown): value is ProjectFilter {
 export function matchesProjectFilter(entry: RepoEntry, filter: ProjectFilter): boolean {
   if (filter === "git") return entry.kind === "repo";
   if (filter === "no-git") return entry.kind === "folder";
-  if (filter === "dirty") return matchesFilter(entry, "dirty");
+  if (filter === "dirty" || filter === "uncommitted") return matchesFilter(entry, filter);
   return true;
 }
 
@@ -89,7 +92,14 @@ export function matchesFilter(entry: RepoEntry, filter: Filter, syncFailure?: Sy
   if (filter === "remote-issues") return hasRemoteIssue(entry);
   if (filter === "offloaded") return entry.kind === "offloaded";
   if (filter === "dirty") {
-    return entry.kind === "repo" && !!entry.status && totalChanges(entry.status) > 0;
+    // Anything a commit or an ignore rule would settle: tracked changes and untracked files alike.
+    return entry.kind === "repo" && !!entry.status && trackedChanges(entry.status) + entry.status.untracked > 0;
+  }
+  if (filter === "uncommitted") {
+    return entry.kind === "repo" && !!entry.status && trackedChanges(entry.status) > 0;
+  }
+  if (filter === "untracked") {
+    return entry.kind === "repo" && !!entry.status && entry.status.untracked > 0;
   }
   if (filter === "unsynced") {
     return entry.kind === "repo" && !!entry.status && (entry.status.ahead > 0 || entry.status.behind > 0);

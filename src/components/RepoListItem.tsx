@@ -4,10 +4,10 @@ import { hasUnpublishedBranch } from "../lib/ops";
 import { protocolOf } from "../lib/remotes";
 import type { SortOrder } from "../lib/sorting";
 import { lastActivityOf } from "../lib/sorting";
-import { totalChanges } from "../lib/status";
+import { trackedChanges } from "../lib/status";
 import { SYNC_WORDS, type SyncFailure } from "../lib/syncState";
 import type { ForkInfo, OffloadedRepo, PlainFolder, RemoteCheckState, Repo, RepoEntry } from "../lib/types";
-import { formatBytes, relativeTime, tildify } from "../lib/util";
+import { formatBytes, pluralize, relativeTime, tildify } from "../lib/util";
 import type { RepoIndexController } from "../hooks/useRepoIndex";
 import { RepoActions } from "./RepoActions";
 
@@ -52,12 +52,20 @@ function repoAccessories(repo: Repo): List.Item.Accessory[] {
     if (status.conflicted > 0) {
       accessories.push({ tag: { value: "conflicts", color: Color.Red }, tooltip: "Merge conflicts" });
     }
-    const changes = totalChanges(status);
+    // Work on tracked files in yellow; untracked files apart and muted, since they are often local config or junk.
+    const changes = trackedChanges(status);
     if (changes > 0) {
       accessories.push({
         icon: { source: Icon.Pencil, tintColor: Color.Yellow },
         text: { value: String(changes), color: Color.Yellow },
-        tooltip: `${status.staged} staged · ${status.unstaged} unstaged · ${status.untracked} untracked`,
+        tooltip: `${status.staged} staged · ${status.unstaged} unstaged · ${status.conflicted} conflicted`,
+      });
+    }
+    if (status.untracked > 0) {
+      accessories.push({
+        icon: { source: Icon.QuestionMarkCircle, tintColor: Color.SecondaryText },
+        text: { value: String(status.untracked), color: Color.SecondaryText },
+        tooltip: pluralize(status.untracked, "untracked file or folder", "untracked files or folders"),
       });
     }
     if (status.ahead > 0 || status.behind > 0) {
