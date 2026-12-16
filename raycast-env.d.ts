@@ -33,7 +33,9 @@ type ExtensionPreferences = {
   /** Editor - Application used by the “Open in Editor” action. */
   "editorApp"?: import("@raycast/api").Application,
   /** Terminal - Application used by the “Open in Terminal” action. Terminal.app, iTerm2, kitty, Alacritty, WezTerm, Ghostty, and Warp all open in the repository folder; Terminal.app, iTerm2, Ghostty, and Warp open it as a new tab when a window is already open. */
-  "terminalApp"?: import("@raycast/api").Application
+  "terminalApp"?: import("@raycast/api").Application,
+  /** Primary Action - What Enter does on a repository or project in Search Repositories (in launchers that run it on a click, a click too). When it is not Open in Editor, the editor moves to ⌘↵. Show Details only shows them, so a click on another repository keeps them open; ⌘I hides them. */
+  "primaryAction": "editor" | "terminal" | "finder" | "details" | "remote"
 }
 
 /** Preferences accessible in all the extension's commands */

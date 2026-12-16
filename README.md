@@ -47,6 +47,7 @@ Reponizer works out of the box if your repositories live in `~/repos` in a `host
 - **Upstream Remote** — the remote name that marks a repo as a fork (default `upstream`)
 - **Default Namespaces** — comma-separated `host=namespace` pairs preselecting where your forks and new repositories go, e.g. `gitlab.com=me/subgroup, github.com=MyUser`
 - **Editor / Terminal** — the apps used by the open actions; besides Terminal.app and iTerm2, terminals like kitty, Alacritty, WezTerm, Ghostty, Warp, and Rex open directly in the repository folder. Terminal.app, iTerm2, Ghostty, and Warp open it as a new tab when a window is already open, Rex as a new session named after the repository (macOS asks once to let Raycast control Rex), the others in a new window
+- **Primary Action** — what Enter (and, in launchers that run it on a click, a click) does on a repository: Open in Editor (default), Open in Terminal, Show in Finder, Show Details, or Open on Remote Host. When it isn't the editor, the editor moves to `⌘↵`; Show Details keeps the details open as you click through repositories, `⌘I` hides them
 
 ## Commands
 
