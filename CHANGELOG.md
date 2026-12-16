@@ -1,5 +1,9 @@
 # Reponizer Changelog
 
+## [Primary Action] - {PR_MERGE_DATE}
+
+- New "Primary Action" preference: choose what Enter does on a repository — Open in Editor (still the default), Open in Terminal, Show in Finder, Show Details, or Open on Remote Host. Launchers like Tinycast run it on a click too, so Show Details turns a click into selecting a repository with its details. When the editor isn't primary it moves to `⌘↵`, and Show in Finder to `⌘⇧↵`
+
 ## [Push] - {PR_MERGE_DATE}
 
 - Push (`⌘S`): pushes the checked-out branch's new commits to its branch on `origin`, never forced. A branch that has diverged from `origin`, or tracks another remote (such as a fork's upstream), is not pushed and the toast says why; when `origin` got new commits since the last fetch, it asks you to pull first

@@ -16,7 +16,7 @@ import {
   useNavigation,
 } from "@raycast/api";
 import type { RepoIndexController } from "../hooks/useRepoIndex";
-import { getConfig } from "../lib/config";
+import { getConfig, type PrimaryAction } from "../lib/config";
 import { hostOf } from "../lib/filters";
 import { pushToOrigin, syncForkRepo, upstreamCandidates } from "../lib/fork";
 import { git } from "../lib/git";
@@ -61,68 +61,124 @@ interface ActionContext {
   setSortOrder: (order: SortOrder) => void;
 }
 
-function OpenActions({ entry }: { entry: RepoEntry }) {
-  const config = getConfig();
+const PRIMARY_SHORTCUT: Keyboard.Shortcut = { modifiers: [], key: "return" };
+const SECONDARY_SHORTCUT: Keyboard.Shortcut = { modifiers: ["cmd"], key: "return" };
+
+/** The open actions' own shortcuts, for when they are neither primary (↵) nor secondary (⌘↵). */
+const OPEN_SHORTCUTS: Record<PrimaryAction, Keyboard.Shortcut | undefined> = {
+  editor: undefined, // the editor is always ↵ or ⌘↵ where it exists
+  finder: { modifiers: ["cmd", "shift"], key: "return" },
+  terminal: { modifiers: ["cmd"], key: "t" },
+  details: { modifiers: ["cmd"], key: "i" },
+  remote: { modifiers: ["cmd", "shift"], key: "b" },
+};
+
+/** The order of the Open section after the primary and secondary actions; details live in the Info section. */
+const OPEN_ORDER: readonly PrimaryAction[] = ["editor", "finder", "terminal", "remote"];
+
+function webUrlOf(entry: RepoEntry): string | undefined {
   const originUrl = originUrlOf(entry);
-  const webUrl = originUrl ? webUrlFor(originUrl) : undefined;
+  return originUrl ? webUrlFor(originUrl) : undefined;
+}
+
+function isAvailable(action: PrimaryAction, entry: RepoEntry): boolean {
   // Only a placeholder has nothing to open in an editor or terminal.
-  const hasContents = entry.kind !== "offloaded";
-  return (
-    <ActionPanel.Section title="Open">
-      {hasContents && (
-        <Action.Open
-          title="Open in Editor"
-          icon={Icon.Code}
-          target={entry.fullPath}
-          application={config.editorApp}
-          shortcut={{ modifiers: [], key: "return" }}
-        />
-      )}
-      {/* Raycast shows ↵/⌘↵ on the first two actions implicitly, Tinycast neither label nor ⌘↵ */}
-      <Action.ShowInFinder
-        path={entry.fullPath}
-        shortcut={hasContents ? { modifiers: ["cmd"], key: "return" } : undefined}
-      />
-      {hasContents && (
-        <Action
-          title="Open in Terminal"
-          icon={Icon.Terminal}
-          shortcut={{ modifiers: ["cmd"], key: "t" }}
-          onAction={async () => {
-            try {
-              await openInTerminal(config.terminalApp, entry.fullPath, entry.name);
-              await closeMainWindow();
-            } catch (error) {
-              await showToast({
-                style: Toast.Style.Failure,
-                title: "Could Not Open Terminal",
-                message: errorMessage(error),
-              });
-            }
-          }}
-        />
-      )}
-      {webUrl && (
-        <Action.OpenInBrowser
-          title="Open on Remote Host"
-          url={webUrl}
-          shortcut={{ modifiers: ["cmd", "shift"], key: "b" }}
-        />
-      )}
-    </ActionPanel.Section>
-  );
+  if (action === "editor" || action === "terminal") return entry.kind !== "offloaded";
+  if (action === "remote") return !!webUrlOf(entry);
+  return true;
+}
+
+/**
+ * The action on ↵ for this entry: the preference where the entry offers it, else the editor, else Finder.
+ * Raycast runs the first action of the panel on ↵, Tinycast also on a click.
+ */
+function primaryActionOf(entry: RepoEntry): PrimaryAction {
+  const preferred = getConfig().primaryAction;
+  if (isAvailable(preferred, entry)) return preferred;
+  return isAvailable("editor", entry) ? "editor" : "finder";
+}
+
+function OpenActions({ entry, showDetail, setShowDetail }: ActionContext) {
+  const config = getConfig();
+  const webUrl = webUrlOf(entry);
+  const primary = primaryActionOf(entry);
+  // ⌘↵ opens the editor, or shows the folder in Finder while the editor is on ↵.
+  const secondary = (["editor", "finder"] as const).find((action) => action !== primary && isAvailable(action, entry));
+
+  const render = (action: PrimaryAction) => {
+    if (!isAvailable(action, entry)) return null;
+    // Raycast shows ↵/⌘↵ on the first two actions implicitly, Tinycast neither label nor ⌘↵
+    const shortcut =
+      action === primary ? PRIMARY_SHORTCUT : action === secondary ? SECONDARY_SHORTCUT : OPEN_SHORTCUTS[action];
+    switch (action) {
+      case "editor":
+        return (
+          <Action.Open
+            key={action}
+            title="Open in Editor"
+            icon={Icon.Code}
+            target={entry.fullPath}
+            application={config.editorApp}
+            shortcut={shortcut}
+          />
+        );
+      case "finder":
+        return <Action.ShowInFinder key={action} path={entry.fullPath} shortcut={shortcut} />;
+      case "terminal":
+        return (
+          <Action
+            key={action}
+            title="Open in Terminal"
+            icon={Icon.Terminal}
+            shortcut={shortcut}
+            onAction={async () => {
+              try {
+                await openInTerminal(config.terminalApp, entry.fullPath, entry.name);
+                await closeMainWindow();
+              } catch (error) {
+                await showToast({
+                  style: Toast.Style.Failure,
+                  title: "Could Not Open Terminal",
+                  message: errorMessage(error),
+                });
+              }
+            }}
+          />
+        );
+      case "details":
+        // Only shows: as primary it runs on every click, and a toggle would hide the details again on the next row.
+        return (
+          <Action
+            key={action}
+            title="Show Details"
+            icon={Icon.Sidebar}
+            shortcut={shortcut}
+            onAction={() => !showDetail && setShowDetail(true)}
+          />
+        );
+      case "remote":
+        return <Action.OpenInBrowser key={action} title="Open on Remote Host" url={webUrl!} shortcut={shortcut} />;
+    }
+  };
+
+  const order = [primary, ...(secondary ? [secondary] : []), ...OPEN_ORDER];
+  return <ActionPanel.Section title="Open">{[...new Set(order)].map(render)}</ActionPanel.Section>;
 }
 
 function CopyActions({ entry, showDetail, setShowDetail, sortOrder, setSortOrder }: ActionContext) {
   const originUrl = originUrlOf(entry);
+  // With details on ↵, the primary action shows them; this one is left to hide them.
+  const showToggle = showDetail || primaryActionOf(entry) !== "details";
   return (
     <ActionPanel.Section title="Info">
-      <Action
-        title={showDetail ? "Hide Details" : "Show Details"}
-        icon={Icon.Sidebar}
-        shortcut={{ modifiers: ["cmd"], key: "i" }}
-        onAction={() => setShowDetail(!showDetail)}
-      />
+      {showToggle && (
+        <Action
+          title={showDetail ? "Hide Details" : "Show Details"}
+          icon={Icon.Sidebar}
+          shortcut={OPEN_SHORTCUTS.details}
+          onAction={() => setShowDetail(!showDetail)}
+        />
+      )}
       <ActionPanel.Submenu title="Sort by" icon={Icon.Switch} shortcut={{ modifiers: ["opt", "cmd"], key: "s" }}>
         {SORT_ORDERS.map((order) => (
           <Action
@@ -622,7 +678,7 @@ function IndexActions({ entry, ctl }: ActionContext) {
 export function RepoActions(props: ActionContext) {
   return (
     <ActionPanel title={props.entry.relativePath}>
-      <OpenActions entry={props.entry} />
+      <OpenActions {...props} />
       <CopyActions {...props} />
       <FolderActions {...props} />
       <SyncActions {...props} />

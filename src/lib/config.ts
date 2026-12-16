@@ -18,7 +18,13 @@ interface Preferences {
   projectsRoot?: string;
   editorApp?: Application;
   terminalApp?: Application;
+  primaryAction?: string;
 }
+
+/** The list action on ↵ (and on a click, in launchers that run the first action then). */
+export type PrimaryAction = "editor" | "terminal" | "finder" | "details" | "remote";
+
+const PRIMARY_ACTIONS: readonly PrimaryAction[] = ["editor", "terminal", "finder", "details", "remote"];
 
 export interface Config {
   root: string;
@@ -36,6 +42,7 @@ export interface Config {
   projectsRoot?: string;
   editorApp?: Application;
   terminalApp?: Application;
+  primaryAction: PrimaryAction;
 }
 
 export function expandTilde(p: string): string {
@@ -156,5 +163,6 @@ export function getConfig(): Config {
     projectsRoot: prefs.enableProjects && projectsRoot !== root ? projectsRoot : undefined,
     editorApp: prefs.editorApp,
     terminalApp: prefs.terminalApp,
+    primaryAction: PRIMARY_ACTIONS.find((action) => action === prefs.primaryAction) ?? "editor",
   };
 }
