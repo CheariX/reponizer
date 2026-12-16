@@ -14,7 +14,6 @@ interface Preferences {
   upstreamRemoteName?: string;
   // Named before repository creation shared it; renaming the key would drop saved values.
   defaultForkNamespaces?: string;
-  enableProjects?: boolean;
   projectsRoot?: string;
   editorApp?: Application;
   terminalApp?: Application;
@@ -37,7 +36,7 @@ export interface Config {
   defaultNamespaces: Map<string, string>;
   /**
    * Absolute folder whose direct subfolders are projects (local git repositories or plain folders).
-   * Undefined while projects are switched off — they are opt-in.
+   * Undefined only when it is the repos root, which holds no projects.
    */
   projectsRoot?: string;
   editorApp?: Application;
@@ -160,7 +159,7 @@ export function getConfig(): Config {
     upstreamRemoteName: HOST_TOKEN.test(upstreamName) ? upstreamName : DEFAULT_UPSTREAM_REMOTE,
     defaultNamespaces: parseDefaultNamespaces(prefs.defaultForkNamespaces, getHostRules()),
     // The repos root as projects folder would list every host folder as a project.
-    projectsRoot: prefs.enableProjects && projectsRoot !== root ? projectsRoot : undefined,
+    projectsRoot: projectsRoot !== root ? projectsRoot : undefined,
     editorApp: prefs.editorApp,
     terminalApp: prefs.terminalApp,
     primaryAction: PRIMARY_ACTIONS.find((action) => action === prefs.primaryAction) ?? "editor",

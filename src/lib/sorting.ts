@@ -10,8 +10,15 @@ export const SORT_ORDERS: { value: SortOrder; title: string }[] = [
   { value: "size", title: "Size" },
 ];
 
+/** Search Projects is one flat list already, so the grouped path order has nothing to group there. */
+export const PROJECT_SORT_ORDERS = SORT_ORDERS.filter((order) => order.value !== "path");
+
 export function isSortOrder(value: unknown): value is SortOrder {
   return SORT_ORDERS.some((order) => order.value === value);
+}
+
+export function isProjectSortOrder(value: unknown): value is SortOrder {
+  return PROJECT_SORT_ORDERS.some((order) => order.value === value);
 }
 
 /**

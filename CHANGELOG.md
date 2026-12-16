@@ -24,10 +24,10 @@
 
 ## [Projects] - {PR_MERGE_DATE}
 
-- Projects: work in progress that lives on no host, in a projects folder next to your repositories (`~/projects` by default). Every folder in it is one project — a git repository without a remote, or a plain folder without git. Off by default: tick "Show projects next to repositories" in the preferences to turn them on
-- Projects show up in Search Repositories with a purple icon and a “project” tag, in a section of their own at the top; the new "Repositories" and "Projects" filters show one or the other
-- Projects are never flagged for their origin, are left out of Fetch All / Pull All and of the export, and stay out of the host and owner filters and of the host and namespace suggestions
-- Create Repository gets a "Type" field while projects are on: a repository as before, a project with git (an empty git repository without a remote), or a project without git
+- Projects: work in progress that lives on no host, in a projects folder of its own (`~/projects` by default, set under "Projects Folder" in the preferences). Every folder in it is one project — a git repository without a remote, or a plain folder without git
+- Search Projects: a new command that lists your projects apart from your repositories, the one worked on last first (or by name or size), with filters for projects with git, without git, or with uncommitted changes
+- Create Project: a new command (also `⌘N` in Search Projects) that makes a project with git (an empty git repository without a remote) or a project without git
+- Projects are never flagged for their origin, are left out of Fetch All, Pull All, Push All and the export, and stay out of the host and owner filters and of the host and namespace suggestions
 - Initialize Git Repository adds git to a project without it; once a project has an origin, Relocate Folder to Match Origin moves it among your repositories
 
 ## [Rex] - {PR_MERGE_DATE}

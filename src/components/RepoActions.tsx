@@ -42,10 +42,11 @@ import {
   webUrlFor,
 } from "../lib/remotes";
 import type { SortOrder } from "../lib/sorting";
-import { SORT_ORDERS } from "../lib/sorting";
+import { PROJECT_SORT_ORDERS, SORT_ORDERS } from "../lib/sorting";
 import { openInTerminal } from "../lib/terminal";
 import type { OffloadedRepo, Protocol, Repo, RepoEntry } from "../lib/types";
 import { describeTransition, errorMessage, formatBytes, tildify } from "../lib/util";
+import { CreateProjectForm } from "./CreateProjectForm";
 import { CreateRepoForm } from "./CreateRepoForm";
 import { PUSH_SHORTCUT, PushView } from "./PushView";
 import { OperationFailure, bulkOutcome, withToast } from "./withToast";
@@ -180,7 +181,7 @@ function CopyActions({ entry, showDetail, setShowDetail, sortOrder, setSortOrder
         />
       )}
       <ActionPanel.Submenu title="Sort by" icon={Icon.Switch} shortcut={{ modifiers: ["opt", "cmd"], key: "s" }}>
-        {SORT_ORDERS.map((order) => (
+        {(entry.project ? PROJECT_SORT_ORDERS : SORT_ORDERS).map((order) => (
           <Action
             key={order.value}
             title={order.title}
@@ -290,6 +291,8 @@ function SyncActions({ entry, ctl }: ActionContext) {
 
   const branch = repo.status?.branch ?? "HEAD";
   const pushState = pushStateOf(repo);
+  // The bulk runs sync the repositories, never projects: Search Projects leaves them out.
+  const offerBulk = !repo.project;
 
   const pushOne = () =>
     withToast(`Pushing ${repo.name}…`, async () => {
@@ -331,26 +334,32 @@ function SyncActions({ entry, ctl }: ActionContext) {
       ) : (
         pushState && <Action title="Push" icon={Icon.Upload} shortcut={PUSH_SHORTCUT} onAction={pushOne} />
       )}
-      <Action
-        title="Fetch All"
-        icon={Icon.ArrowDown}
-        shortcut={{ modifiers: ["opt", "shift"], key: "f" }}
-        onAction={startSync("fetch")}
-      />
-      <Action
-        title="Pull All"
-        icon={Icon.Download}
-        shortcut={{ modifiers: ["opt", "shift"], key: "p" }}
-        onAction={startSync("pull")}
-      />
-      <Action.Push
-        title="Push All…"
-        icon={Icon.Upload}
-        // ⌘⇧S is Raycast's Common.Duplicate, but nothing here duplicates: it pairs with Push's ⌘S.
-        // eslint-disable-next-line @raycast/prefer-common-shortcut
-        shortcut={{ modifiers: ["cmd", "shift"], key: "s" }}
-        target={<PushView ctl={ctl} />}
-      />
+      {offerBulk && (
+        <Action
+          title="Fetch All"
+          icon={Icon.ArrowDown}
+          shortcut={{ modifiers: ["opt", "shift"], key: "f" }}
+          onAction={startSync("fetch")}
+        />
+      )}
+      {offerBulk && (
+        <Action
+          title="Pull All"
+          icon={Icon.Download}
+          shortcut={{ modifiers: ["opt", "shift"], key: "p" }}
+          onAction={startSync("pull")}
+        />
+      )}
+      {offerBulk && (
+        <Action.Push
+          title="Push All…"
+          icon={Icon.Upload}
+          // ⌘⇧S is Raycast's Common.Duplicate, but nothing here duplicates: it pairs with Push's ⌘S.
+          // eslint-disable-next-line @raycast/prefer-common-shortcut
+          shortcut={{ modifiers: ["cmd", "shift"], key: "s" }}
+          target={<PushView ctl={ctl} />}
+        />
+      )}
     </ActionPanel.Section>
   );
 }
@@ -629,25 +638,42 @@ function StorageActions({ entry, ctl }: ActionContext) {
 
 function IndexActions({ entry, ctl }: ActionContext) {
   const { pop } = useNavigation();
+  const onCreated = async (fullPath: string) => {
+    await ctl.reconcile(fullPath);
+    pop();
+  };
+  // Only projects are listed in Search Projects, so the entry tells which list the actions are in.
+  const inProjects = !!entry.project;
   return (
     <ActionPanel.Section title="Index">
-      <Action.Push
-        title="Create Repository"
-        icon={Icon.Plus}
-        shortcut={Keyboard.Shortcut.Common.New}
-        target={
-          <CreateRepoForm
-            entries={ctl.index?.entries ?? []}
-            sourceHost={hostOf(entry) || undefined}
-            startAsProject={entry.project}
-            navigationTitle="Create Repository"
-            onCreated={async (fullPath) => {
-              await ctl.reconcile(fullPath);
-              pop();
-            }}
-          />
-        }
-      />
+      {inProjects ? (
+        <Action.Push
+          title="Create Project"
+          icon={Icon.Plus}
+          shortcut={Keyboard.Shortcut.Common.New}
+          target={
+            <CreateProjectForm
+              entries={ctl.index?.entries ?? []}
+              navigationTitle="Create Project"
+              onCreated={onCreated}
+            />
+          }
+        />
+      ) : (
+        <Action.Push
+          title="Create Repository"
+          icon={Icon.Plus}
+          shortcut={Keyboard.Shortcut.Common.New}
+          target={
+            <CreateRepoForm
+              entries={ctl.index?.entries ?? []}
+              sourceHost={hostOf(entry) || undefined}
+              navigationTitle="Create Repository"
+              onCreated={onCreated}
+            />
+          }
+        />
+      )}
       <Action
         title="Refresh"
         icon={Icon.ArrowClockwise}
@@ -660,16 +686,21 @@ function IndexActions({ entry, ctl }: ActionContext) {
         shortcut={{ modifiers: ["opt", "cmd"], key: "r" }}
         onAction={() => ctl.refresh({ recomputeSizes: true })}
       />
-      <Action
-        title="Export Repository List"
-        icon={Icon.Upload}
-        onAction={() => launchCommand({ name: "export-repos", type: LaunchType.UserInitiated })}
-      />
-      <Action
-        title="Import Repository List"
-        icon={Icon.Download}
-        onAction={() => launchCommand({ name: "import-repos", type: LaunchType.UserInitiated })}
-      />
+      {/* The export leaves projects out, and the import makes none. */}
+      {!inProjects && (
+        <Action
+          title="Export Repository List"
+          icon={Icon.Upload}
+          onAction={() => launchCommand({ name: "export-repos", type: LaunchType.UserInitiated })}
+        />
+      )}
+      {!inProjects && (
+        <Action
+          title="Import Repository List"
+          icon={Icon.Download}
+          onAction={() => launchCommand({ name: "import-repos", type: LaunchType.UserInitiated })}
+        />
+      )}
       <Action title="Open Extension Preferences" icon={Icon.Gear} onAction={openExtensionPreferences} />
     </ActionPanel.Section>
   );

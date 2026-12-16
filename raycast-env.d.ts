@@ -10,9 +10,7 @@
 type ExtensionPreferences = {
   /** Repositories Root - Folder containing all repositories, organized as host/owner/repo (git-get layout). */
   "reposRoot": string,
-  /** undefined - Projects are work in progress that lives on no host: every folder in the projects folder is one project, either a git repository without a remote or a plain folder without git. They show up in Search Repositories with a “project” tag, and Create Repository can make new ones. */
-  "enableProjects": boolean,
-  /** Projects Folder - Folder whose subfolders are your projects, one project per folder. Only used while “Show projects next to repositories” is ticked. */
+  /** Projects Folder - Folder whose subfolders are your projects, one project per folder: work in progress that lives on no host, either a git repository without a remote or a plain folder without git. Search Projects lists them, and Create Project makes new ones. */
   "projectsRoot": string,
   /** Default Protocol - Protocol used when cloning bare paths (e.g. github.com/owner/repo) and when suggesting origin URLs. */
   "defaultProtocol": "ssh" | "https",
@@ -34,7 +32,7 @@ type ExtensionPreferences = {
   "editorApp"?: import("@raycast/api").Application,
   /** Terminal - Application used by the “Open in Terminal” action. Terminal.app, iTerm2, kitty, Alacritty, WezTerm, Ghostty, and Warp all open in the repository folder; Terminal.app, iTerm2, Ghostty, and Warp open it as a new tab when a window is already open. */
   "terminalApp"?: import("@raycast/api").Application,
-  /** Primary Action - What Enter does on a repository or project in Search Repositories (in launchers that run it on a click, a click too). When it is not Open in Editor, the editor moves to ⌘↵. Show Details only shows them, so a click on another repository keeps them open; ⌘I hides them. */
+  /** Primary Action - What Enter does on a repository or project in Search Repositories and Search Projects (in launchers that run it on a click, a click too). When it is not Open in Editor, the editor moves to ⌘↵. Show Details only shows them, so a click on another repository keeps them open; ⌘I hides them. */
   "primaryAction": "editor" | "terminal" | "finder" | "details" | "remote"
 }
 
@@ -44,10 +42,14 @@ declare type Preferences = ExtensionPreferences
 declare namespace Preferences {
   /** Preferences accessible in the `search-repos` command */
   export type SearchRepos = ExtensionPreferences & {}
+  /** Preferences accessible in the `search-projects` command */
+  export type SearchProjects = ExtensionPreferences & {}
   /** Preferences accessible in the `clone-repo` command */
   export type CloneRepo = ExtensionPreferences & {}
   /** Preferences accessible in the `create-repo` command */
   export type CreateRepo = ExtensionPreferences & {}
+  /** Preferences accessible in the `create-project` command */
+  export type CreateProject = ExtensionPreferences & {}
   /** Preferences accessible in the `fetch-all` command */
   export type FetchAll = ExtensionPreferences & {}
   /** Preferences accessible in the `pull-all` command */
@@ -65,6 +67,8 @@ declare namespace Preferences {
 declare namespace Arguments {
   /** Arguments passed to the `search-repos` command */
   export type SearchRepos = {}
+  /** Arguments passed to the `search-projects` command */
+  export type SearchProjects = {}
   /** Arguments passed to the `clone-repo` command */
   export type CloneRepo = {
   /** Repository URL */
@@ -73,6 +77,11 @@ declare namespace Arguments {
   /** Arguments passed to the `create-repo` command */
   export type CreateRepo = {
   /** Repository Name */
+  "name": string
+}
+  /** Arguments passed to the `create-project` command */
+  export type CreateProject = {
+  /** Project Name */
   "name": string
 }
   /** Arguments passed to the `fetch-all` command */
