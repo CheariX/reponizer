@@ -140,7 +140,7 @@ export async function openInTerminal(app: Application | undefined, dir: string, 
 const ITERM_APP_ID = "com.googlecode.iterm2";
 const GHOSTTY_APP_ID = "com.mitchellh.ghostty";
 
-/** Shells whose `-l -i -c` means login, interactive, command; others (tcsh, nu, elvish, …) get zsh for the tool. */
+/** Shells whose `-l -c` means login shell, run a command; others (tcsh, nu, elvish, …) get zsh for the tool. */
 const POSIX_LIKE_SHELLS = new Set(["zsh", "bash", "sh", "ksh", "dash", "fish"]);
 
 /** The user's login shell: the directory service's entry (current even after chsh), then $SHELL, then zsh. */
@@ -164,11 +164,12 @@ function shQuote(value: string): string {
 
 /**
  * The /bin/sh script that runs the git tool. It changes into `dir`, runs `command` through the user's login
- * shell (interactive, so aliases and the PATH from the shell's startup files apply: Raycast's own PATH lacks
- * Homebrew), reports a failure, and then becomes that login shell in the folder, so the window never closes
- * by surprise and stays usable, as with "Open in Terminal". Neither `dir` nor `command` is ever typed into a
- * terminal: control characters in a folder name would act as keystrokes there, and fish or nushell parse
- * quotes differently from sh.
+ * shell (`-l`: the PATH from the login files, where Homebrew sets it up — Raycast's own PATH lacks it),
+ * reports a failure and waits for Return, and then becomes that login shell in the folder, so the window
+ * stays usable, as with "Open in Terminal". Not interactive (`-i`) on purpose: rc files commonly start a
+ * multiplexer there (`exec zellij`, `exec tmux`), which would replace the shell before the tool ever ran.
+ * Neither `dir` nor `command` is ever typed into a terminal: control characters in a folder name would act
+ * as keystrokes there, and fish or nushell parse quotes differently from sh.
  */
 function launchScript(dir: string, command: string): string {
   const shell = loginShell();
@@ -178,9 +179,10 @@ function launchScript(dir: string, command: string): string {
     "#!/bin/sh",
     'rm -f -- "$0"',
     `cd -- ${shQuote(dir)} || { printf '\\nCould not open the folder.\\n'; exec ${shQuote(shell)}${posixLike ? " -l" : ""}; }`,
-    `${shQuote(runShell)} -l -i -c ${shQuote(command)}`,
+    `${shQuote(runShell)} -l -c ${shQuote(command)}`,
     "status=$?",
-    `[ "$status" -eq 0 ] || printf '\\n%s exited with status %s.\\n' ${shQuote(command)} "$status"`,
+    // Wait before the shell takes over: a multiplexer the shell starts (zellij, tmux) would hide the message.
+    `[ "$status" -eq 0 ] || { printf '\\n%s exited with status %s. Press Return to continue.' ${shQuote(command)} "$status"; read -r _; }`,
     `exec ${shQuote(shell)}${posixLike ? " -l" : ""}`,
     "",
   ].join("\n");
@@ -208,6 +210,9 @@ async function writeLaunchScript(dir: string, command: string): Promise<string> 
   const file = path.join(await scriptDir(), `${crypto.randomUUID()}.command`);
   if (!/^[\w./-]+$/.test(file)) throw new Error(`Unexpected characters in the temporary folder ${os.tmpdir()}`);
   await fs.promises.writeFile(file, launchScript(dir, command), { mode: 0o700, flag: "wx" });
+  // Terminal refuses a .command file without its execute bit ("you don't have the necessary access
+  // rights"); chmod makes sure of it, whatever the umask or writeFile's mode did.
+  await fs.promises.chmod(file, 0o700);
   return file;
 }
 
