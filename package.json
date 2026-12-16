@@ -18,6 +18,13 @@
       "mode": "view"
     },
     {
+      "name": "search-projects",
+      "title": "Search Projects",
+      "subtitle": "Reponizer",
+      "description": "Browse and manage the projects in your projects folder: work in progress on no host, with or without git.",
+      "mode": "view"
+    },
+    {
       "name": "clone-repo",
       "title": "Clone Repository",
       "subtitle": "Reponizer",
@@ -43,6 +50,21 @@
           "name": "name",
           "type": "text",
           "placeholder": "Repository Name",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "create-project",
+      "title": "Create Project",
+      "subtitle": "Reponizer",
+      "description": "Create a new project in your projects folder: an empty git repository without a remote, or a plain folder.",
+      "mode": "view",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "text",
+          "placeholder": "Project Name",
           "required": false
         }
       ]
@@ -104,20 +126,12 @@
       "description": "Folder containing all repositories, organized as host/owner/repo (git-get layout)."
     },
     {
-      "name": "enableProjects",
-      "type": "checkbox",
-      "required": false,
-      "default": false,
-      "label": "Show projects next to repositories",
-      "description": "Projects are work in progress that lives on no host: every folder in the projects folder is one project, either a git repository without a remote or a plain folder without git. They show up in Search Repositories with a “project” tag, and Create Repository can make new ones."
-    },
-    {
       "name": "projectsRoot",
       "type": "directory",
       "required": false,
       "default": "~/projects",
       "title": "Projects Folder",
-      "description": "Folder whose subfolders are your projects, one project per folder. Only used while “Show projects next to repositories” is ticked."
+      "description": "Folder whose subfolders are your projects, one project per folder: work in progress that lives on no host, either a git repository without a remote or a plain folder without git. Search Projects lists them, and Create Project makes new ones."
     },
     {
       "name": "defaultProtocol",
@@ -224,7 +238,7 @@
       "required": false,
       "default": "editor",
       "title": "Primary Action",
-      "description": "What Enter does on a repository or project in Search Repositories (in launchers that run it on a click, a click too). When it is not Open in Editor, the editor moves to ⌘↵. Show Details only shows them, so a click on another repository keeps them open; ⌘I hides them.",
+      "description": "What Enter does on a repository or project in Search Repositories and Search Projects (in launchers that run it on a click, a click too). When it is not Open in Editor, the editor moves to ⌘↵. Show Details only shows them, so a click on another repository keeps them open; ⌘I hides them.",
       "data": [
         { "title": "Open in Editor", "value": "editor" },
         { "title": "Open in Terminal", "value": "terminal" },

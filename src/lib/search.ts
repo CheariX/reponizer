@@ -7,7 +7,7 @@ import type { RepoEntry } from "./types";
  *
  * Every word of the query must match. The name counts most: exactly, at its start, at the start of
  * one of its words (`tools` in `depot_tools`), anywhere in it; then the folders above it (host, owner),
- * then anywhere in the path. A project also matches "project".
+ * then anywhere in the path.
  */
 export function searchEntries(entries: RepoEntry[], query: string): RepoEntry[] {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -42,7 +42,6 @@ function termScore(entry: RepoEntry, term: string): number | undefined {
   if (folders.some((folder) => folder.startsWith(term) || wordsOf(folder).some((word) => word.startsWith(term)))) {
     return 30;
   }
-  if (entry.project && "project".startsWith(term)) return 20;
   if (path.includes(term)) return 10;
   return undefined;
 }

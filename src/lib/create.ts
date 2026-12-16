@@ -135,7 +135,7 @@ export interface ProjectCreatePlan {
 }
 
 /**
- * Resolve form input into a new project, or undefined while projects are off or the name is unusable.
+ * Resolve form input into a new project, or undefined without a projects folder or with an unusable name.
  * The name takes the same guard as repository names.
  */
 export function planProjectCreate(config: Config, input: ProjectCreateInput): ProjectCreatePlan | undefined {

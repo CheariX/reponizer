@@ -107,11 +107,7 @@ function folderAccessories(entry: PlainFolder): List.Item.Accessory[] {
 
 function entryAccessories(entry: RepoEntry): List.Item.Accessory[] {
   if (entry.kind === "offloaded") return offloadedAccessories(entry);
-  const accessories = entry.kind === "folder" ? folderAccessories(entry) : repoAccessories(entry);
-  if (!entry.project) return accessories;
-  // First in line, so the category reads at the same spot on every project.
-  const tooltip = entry.kind === "folder" ? "Project without git" : "Project with git";
-  return [{ tag: { value: "project", color: Color.Purple }, tooltip }, ...accessories];
+  return entry.kind === "folder" ? folderAccessories(entry) : repoAccessories(entry);
 }
 
 /** Where an entry is, as shown in the detail panel: projects live outside the root, so they get their full path. */
@@ -267,7 +263,10 @@ export function RepoListItem(props: {
   entry: RepoEntry;
   /** The entry's last fetch or pull, when it failed. */
   syncFailure?: SyncFailure;
-  /** Listed without its host/owner section (search results, flat orders), so the group moves next to the name. */
+  /**
+   * Listed without its host/owner section (search results, flat orders), so the group moves next to
+   * the name. Never for projects, which share a single group.
+   */
   flat: boolean;
   ctl: RepoIndexController;
   showDetail: boolean;

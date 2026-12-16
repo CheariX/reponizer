@@ -3,21 +3,49 @@ import { totalChanges } from "./status";
 import { SYNC_WORDS, type SyncFailure } from "./syncState";
 import type { RemoteCheckState, RepoEntry } from "./types";
 
-export type Filter =
-  | "all"
-  | "attention"
-  | "remote-issues"
-  | "dirty"
-  | "unsynced"
-  | "unpushed"
-  | "forks"
-  | "fork-behind"
-  | "offloaded"
-  | "sync-failed"
-  | "repos"
-  | "projects"
-  | `host:${string}`
-  | `owner:${string}`;
+const STATUS_FILTERS = [
+  "all",
+  "attention",
+  "remote-issues",
+  "dirty",
+  "unsynced",
+  "unpushed",
+  "forks",
+  "fork-behind",
+  "offloaded",
+  "sync-failed",
+] as const;
+
+/** Filters of Search Repositories. */
+export type Filter = (typeof STATUS_FILTERS)[number] | `host:${string}` | `owner:${string}`;
+
+/** A remembered value may come from an earlier version, whose filters are gone. */
+export function isFilter(value: unknown): value is Filter {
+  if (typeof value !== "string") return false;
+  if (value.startsWith("host:") || value.startsWith("owner:")) return true;
+  return (STATUS_FILTERS as readonly string[]).includes(value);
+}
+
+/** Filters of Search Projects. */
+export type ProjectFilter = "all" | "git" | "no-git" | "dirty";
+
+export const PROJECT_FILTERS: { value: ProjectFilter; title: string }[] = [
+  { value: "all", title: "All Projects" },
+  { value: "git", title: "With Git" },
+  { value: "no-git", title: "Without Git" },
+  { value: "dirty", title: "Uncommitted Changes" },
+];
+
+export function isProjectFilter(value: unknown): value is ProjectFilter {
+  return PROJECT_FILTERS.some((filter) => filter.value === value);
+}
+
+export function matchesProjectFilter(entry: RepoEntry, filter: ProjectFilter): boolean {
+  if (filter === "git") return entry.kind === "repo";
+  if (filter === "no-git") return entry.kind === "folder";
+  if (filter === "dirty") return matchesFilter(entry, "dirty");
+  return true;
+}
 
 /** Remote check states that ask for no fix: matching the location, or a project, which implies no origin. */
 export function isExpectedRemoteState(state: RemoteCheckState): boolean {
@@ -60,8 +88,6 @@ export function matchesFilter(entry: RepoEntry, filter: Filter, syncFailure?: Sy
   if (filter === "sync-failed") return entry.kind === "repo" && !!syncFailure;
   if (filter === "remote-issues") return hasRemoteIssue(entry);
   if (filter === "offloaded") return entry.kind === "offloaded";
-  if (filter === "repos") return !entry.project;
-  if (filter === "projects") return !!entry.project;
   if (filter === "dirty") {
     return entry.kind === "repo" && !!entry.status && totalChanges(entry.status) > 0;
   }

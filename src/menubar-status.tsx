@@ -22,11 +22,12 @@ export default function Command() {
       .filter(({ reasons }) => reasons.length > 0);
   }, [index]);
 
-  // A hint beside the problems, not one of them: committed work that waits for its push.
+  // A hint beside the problems, not one of them: committed work that waits for its push. Projects stay
+  // out, as in Push All and in the list "Show Unpushed" opens.
   const unpushed = useMemo(() => {
     if (!index) return [];
     return index.entries.flatMap((entry) => {
-      const state = entry.kind === "repo" ? pushStateOf(entry) : undefined;
+      const state = entry.kind === "repo" && !entry.project ? pushStateOf(entry) : undefined;
       if (state?.kind === "push") return [{ entry, subtitle: `↑${state.ahead}` }];
       if (state?.kind === "publish") return [{ entry, subtitle: "Unpublished branch" }];
       return [];
