@@ -1,7 +1,10 @@
 import type { RepoStatus } from "./types";
 
-/** Parse `git status --porcelain=v2 --branch` output. */
-export function parseStatus(output: string, stashes: number): RepoStatus {
+/**
+ * Parse `git status --porcelain=v2 --branch` output. With `--show-stash` (git 2.35+) it carries a
+ * `# stash <n>` line, which wins over `stashes`; without one, as when there are none, `stashes` stands.
+ */
+export function parseStatus(output: string, stashes = 0): RepoStatus {
   const status: RepoStatus = {
     branch: "",
     detached: false,
@@ -19,6 +22,8 @@ export function parseStatus(output: string, stashes: number): RepoStatus {
       status.detached = status.branch === "(detached)";
     } else if (line.startsWith("# branch.upstream ")) {
       status.upstream = line.slice("# branch.upstream ".length);
+    } else if (line.startsWith("# stash ")) {
+      status.stashes = Number.parseInt(line.slice("# stash ".length), 10) || 0;
     } else if (line.startsWith("# branch.ab ")) {
       const match = /\+(\d+) -(\d+)/.exec(line);
       if (match) {
