@@ -58,7 +58,7 @@ export default function Command() {
       {!index && <MenuBarExtra.Item title="No scan yet — open Reponizer once" icon={Icon.Info} />}
       {index && problems.length === 0 && <MenuBarExtra.Item title="All repositories healthy" icon={Icon.CheckCircle} />}
       {problems.length > 0 && (
-        <MenuBarExtra.Section title="Needs Attention">
+        <MenuBarExtra.Section title={`Needs Attention (${problems.length})`}>
           {problems.slice(0, MAX_ITEMS).map(({ entry, reasons }) => (
             <MenuBarExtra.Item
               key={entry.relativePath}
@@ -69,6 +69,13 @@ export default function Command() {
             />
           ))}
           {problems.length > MAX_ITEMS && <MenuBarExtra.Item title={`… and ${problems.length - MAX_ITEMS} more`} />}
+          <MenuBarExtra.Item
+            title="Show Needs Attention in Reponizer"
+            icon={Icon.List}
+            onAction={() =>
+              launchCommand({ name: "search-repos", type: LaunchType.UserInitiated, context: { filter: "attention" } })
+            }
+          />
         </MenuBarExtra.Section>
       )}
       {unpushed.length > 0 && (

@@ -10,6 +10,7 @@
 - Publish Branch now shares that shortcut: on a branch that was never pushed, `⌘S` offers to publish it
 - Push All (`⌘⇧S`) lists every repository with something to push: new commits on a tracked branch are selected, never-pushed branches are not, and repositories that can't be pushed are listed with the reason. Deselect what should stay local, then push the rest with `⌘S`
 - New "Unpushed" filter, an "unpublished" tag on branches that were never pushed, and an "Unpushed" section in the menu bar that opens the list on that filter
+- The menu bar's "Needs Attention" section shows its count and opens the list on the "Needs Attention" filter, like the "Unpushed" one
 
 ## [Sync Progress] - {PR_MERGE_DATE}
 
