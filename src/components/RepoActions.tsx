@@ -48,6 +48,7 @@ import type { OffloadedRepo, Protocol, Repo, RepoEntry } from "../lib/types";
 import { describeTransition, errorMessage, formatBytes, tildify } from "../lib/util";
 import { CreateProjectForm } from "./CreateProjectForm";
 import { CreateRepoForm } from "./CreateRepoForm";
+import { gitToolActions } from "./gitToolActions";
 import { PUSH_SHORTCUT, PushView } from "./PushView";
 import { OperationFailure, bulkOutcome, withToast } from "./withToast";
 import { ForkView } from "./ForkView";
@@ -163,7 +164,12 @@ function OpenActions({ entry, showDetail, setShowDetail }: ActionContext) {
   };
 
   const order = [primary, ...(secondary ? [secondary] : []), ...OPEN_ORDER];
-  return <ActionPanel.Section title="Open">{[...new Set(order)].map(render)}</ActionPanel.Section>;
+  return (
+    <ActionPanel.Section title="Open">
+      {[...new Set(order)].map(render)}
+      {entry.kind === "repo" && gitToolActions(entry.fullPath)}
+    </ActionPanel.Section>
+  );
 }
 
 function CopyActions({ entry, showDetail, setShowDetail, sortOrder, setSortOrder }: ActionContext) {

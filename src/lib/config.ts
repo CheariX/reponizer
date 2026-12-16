@@ -18,6 +18,8 @@ interface Preferences {
   editorApp?: Application;
   terminalApp?: Application;
   primaryAction?: string;
+  gitTool?: string;
+  gitClientApp?: Application;
 }
 
 /** The list action on ↵ (and on a click, in launchers that run the first action then). */
@@ -42,6 +44,15 @@ export interface Config {
   editorApp?: Application;
   terminalApp?: Application;
   primaryAction: PrimaryAction;
+  /** The user's terminal git tool as a shell command line (`lazygit`, `tig status`); undefined when unset. */
+  gitTool?: string;
+  /** A git GUI app (Fork, Tower, …) that opens a repository folder; undefined when unset. */
+  gitClientApp?: Application;
+}
+
+/** The name an action calls the git tool by: the command's first word, without its folder. */
+export function gitToolName(command: string): string {
+  return path.basename(command.trim().split(/\s+/)[0]);
 }
 
 export function expandTilde(p: string): string {
@@ -163,5 +174,7 @@ export function getConfig(): Config {
     editorApp: prefs.editorApp,
     terminalApp: prefs.terminalApp,
     primaryAction: PRIMARY_ACTIONS.find((action) => action === prefs.primaryAction) ?? "editor",
+    gitTool: prefs.gitTool?.trim() || undefined,
+    gitClientApp: prefs.gitClientApp,
   };
 }

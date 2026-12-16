@@ -1,5 +1,9 @@
 import { Application } from "@raycast/api";
 import { execFile } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { promisify } from "node:util";
 import { errorMessage } from "./util";
 
@@ -131,4 +135,171 @@ export async function openInTerminal(app: Application | undefined, dir: string, 
   if (id === REX_APP_ID) return openRexSession(dir, name);
   if (id === TERMINAL_APP_ID.toLowerCase() && (await openTerminalAppTab(dir))) return;
   await execFileAsync("/usr/bin/open", openArgs(app, dir), { env: launchEnv() });
+}
+
+const ITERM_APP_ID = "com.googlecode.iterm2";
+const GHOSTTY_APP_ID = "com.mitchellh.ghostty";
+
+/** Shells whose `-l -i -c` means login, interactive, command; others (tcsh, nu, elvish, …) get zsh for the tool. */
+const POSIX_LIKE_SHELLS = new Set(["zsh", "bash", "sh", "ksh", "dash", "fish"]);
+
+/** The user's login shell: the directory service's entry (current even after chsh), then $SHELL, then zsh. */
+function loginShell(): string {
+  let shell: string | undefined;
+  try {
+    shell = os.userInfo().shell ?? undefined;
+  } catch {
+    // No passwd entry: fall through to the environment.
+  }
+  for (const candidate of [shell, process.env.SHELL]) {
+    if (candidate && path.isAbsolute(candidate) && fs.existsSync(candidate)) return candidate;
+  }
+  return "/bin/zsh";
+}
+
+/** Quotes `value` for /bin/sh. Only used inside the launch script, which sh reads from a file, never a tty. */
+function shQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * The /bin/sh script that runs the git tool. It changes into `dir`, runs `command` through the user's login
+ * shell (interactive, so aliases and the PATH from the shell's startup files apply: Raycast's own PATH lacks
+ * Homebrew), reports a failure, and then becomes that login shell in the folder, so the window never closes
+ * by surprise and stays usable, as with "Open in Terminal". Neither `dir` nor `command` is ever typed into a
+ * terminal: control characters in a folder name would act as keystrokes there, and fish or nushell parse
+ * quotes differently from sh.
+ */
+function launchScript(dir: string, command: string): string {
+  const shell = loginShell();
+  const posixLike = POSIX_LIKE_SHELLS.has(path.basename(shell));
+  const runShell = posixLike ? shell : "/bin/zsh";
+  return [
+    "#!/bin/sh",
+    'rm -f -- "$0"',
+    `cd -- ${shQuote(dir)} || { printf '\\nCould not open the folder.\\n'; exec ${shQuote(shell)}${posixLike ? " -l" : ""}; }`,
+    `${shQuote(runShell)} -l -i -c ${shQuote(command)}`,
+    "status=$?",
+    `[ "$status" -eq 0 ] || printf '\\n%s exited with status %s.\\n' ${shQuote(command)} "$status"`,
+    `exec ${shQuote(shell)}${posixLike ? " -l" : ""}`,
+    "",
+  ].join("\n");
+}
+
+/** Where launch scripts go: a private folder in the temp dir, cleared of scripts older than a day. */
+async function scriptDir(): Promise<string> {
+  const dir = path.join(os.tmpdir(), "reponizer-git-tool");
+  await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  for (const name of await fs.promises.readdir(dir)) {
+    const file = path.join(dir, name);
+    const stat = await fs.promises.stat(file).catch(() => undefined);
+    if (stat && stat.mtimeMs < dayAgo) await fs.promises.rm(file, { force: true });
+  }
+  return dir;
+}
+
+/**
+ * Writes the launch script and returns its path. `.command` makes Terminal.app run it when opened, without
+ * Automation permission. The path is typed into iTerm2's shell, so it has to be plain: the temp dir and a
+ * random name, checked against anything a shell or a tty would act on.
+ */
+async function writeLaunchScript(dir: string, command: string): Promise<string> {
+  const file = path.join(await scriptDir(), `${crypto.randomUUID()}.command`);
+  if (!/^[\w./-]+$/.test(file)) throw new Error(`Unexpected characters in the temporary folder ${os.tmpdir()}`);
+  await fs.promises.writeFile(file, launchScript(dir, command), { mode: 0o700, flag: "wx" });
+  return file;
+}
+
+/**
+ * JXA run for iTerm2: types `line` into a new tab of the front window, or into the window iTerm2 opens when it
+ * starts (waiting for it instead of creating a second one), or into a new window when none is open. Needs
+ * Raycast's Automation permission for iTerm2, which macOS asks for once.
+ */
+const ITERM_COMMAND_SCRIPT = `
+ObjC.import("AppKit");
+function run([bundleId, line]) {
+  const wasRunning =
+    ObjC.unwrap($.NSRunningApplication.runningApplicationsWithBundleIdentifier(bundleId)).length > 0;
+  const iterm = Application(bundleId);
+  iterm.activate();
+  if (!wasRunning) {
+    for (let i = 0; i < 50 && iterm.windows.length === 0; i++) delay(0.1);
+  }
+  let session;
+  try {
+    const front = iterm.currentWindow();
+    session = wasRunning ? front.createTabWithDefaultProfile().currentSession() : front.currentSession();
+  } catch (error) {
+    // No window, or none current (only a hotkey window, all minimized).
+    session = iterm.createWindowWithDefaultProfile().currentSession();
+  }
+  session.write({ text: line });
+}`;
+
+/** Env for terminals started to run a command: like `launchEnv`, minus what would mislead the tool. */
+function commandEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(launchEnv()).filter(([key]) => key !== "TERM" && !/^(TERM_PROGRAM|NODE_|ELECTRON_)/.test(key)),
+  );
+}
+
+/**
+ * Runs `command` (the user's own, from the preferences) in `dir` in the configured terminal app, through a
+ * launch script (`launchScript`). Terminal.app opens the script as a window, iTerm2 gets a tab, the
+ * launch-argument terminals a window of a new instance. Terminals that can't start a command (Warp, Rex,
+ * unknown apps) reject before anything is written.
+ */
+export async function runInTerminal(app: Application | undefined, dir: string, command: string): Promise<void> {
+  const id = (app ? app.bundleId : TERMINAL_APP_ID)?.toLowerCase() ?? "";
+  const target = ["-b", app?.bundleId ?? TERMINAL_APP_ID];
+  let argsFor: (script: string) => string[];
+  switch (id) {
+    case TERMINAL_APP_ID.toLowerCase():
+      argsFor = (script) => [...target, script];
+      break;
+    case ITERM_APP_ID:
+      argsFor = () => [];
+      break;
+    case "org.alacritty":
+    case "io.alacritty":
+      argsFor = (script) => ["-n", ...target, "--args", "--working-directory", dir, "-e", "/bin/sh", script];
+      break;
+    case "net.kovidgoyal.kitty":
+      argsFor = (script) => ["-n", ...target, "--args", "--single-instance", "--directory", dir, "/bin/sh", script];
+      break;
+    case "com.github.wez.wezterm":
+      argsFor = (script) => [
+        "-n",
+        ...target,
+        "--args",
+        "start",
+        "--always-new-process",
+        "--cwd",
+        dir,
+        "--",
+        "/bin/sh",
+        script,
+      ];
+      break;
+    case GHOSTTY_APP_ID:
+      // Ghostty takes everything after -e as the command, so it has to come last.
+      argsFor = (script) => ["-n", ...target, "--args", `--working-directory=${dir}`, "-e", "/bin/sh", script];
+      break;
+    default:
+      throw new Error(
+        `${app?.name ?? "This terminal"} can't start a command. Terminal, iTerm2, Ghostty, kitty, Alacritty, and WezTerm can; pick one under Terminal in the preferences.`,
+      );
+  }
+  const script = await writeLaunchScript(dir, command);
+  try {
+    if (id === ITERM_APP_ID) {
+      await runJxa(ITERM_COMMAND_SCRIPT, [ITERM_APP_ID, `exec /bin/sh ${script}`]);
+    } else {
+      await execFileAsync("/usr/bin/open", argsFor(script), { env: commandEnv() });
+    }
+  } catch (error) {
+    await fs.promises.rm(script, { force: true });
+    throw error;
+  }
 }

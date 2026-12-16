@@ -1,5 +1,10 @@
 # Reponizer Changelog
 
+## [Git Tool] - {PR_MERGE_DATE}
+
+- New "Git Tool" preference: a terminal git tool such as `lazygit`, `gitui` or `tig status`, opened on the repository with `⌘⇧T` in your terminal (Terminal, iTerm2, Ghostty, kitty, Alacritty or WezTerm). It runs through your login shell, so your PATH and aliases apply, and the shell stays open in the folder when the tool quits or can't be found
+- New "Git Client" preference: a git app such as Fork, Tower or GitHub Desktop, opened on the repository with `⌘⇧G`
+
 ## [Primary Action] - {PR_MERGE_DATE}
 
 - New "Primary Action" preference: choose what Enter does on a repository — Open in Editor (still the default), Open in Terminal, Show in Finder, Show Details, or Open on Remote Host. Launchers like Tinycast run it on a click too, so Show Details turns a click into selecting a repository with its details. When the editor isn't primary it moves to `⌘↵`, and Show in Finder to `⌘⇧↵`

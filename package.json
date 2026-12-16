@@ -246,6 +246,21 @@
         { "title": "Show Details", "value": "details" },
         { "title": "Open on Remote Host", "value": "remote" }
       ]
+    },
+    {
+      "name": "gitTool",
+      "type": "textfield",
+      "required": false,
+      "title": "Git Tool",
+      "placeholder": "lazygit",
+      "description": "A terminal git tool, run in the repository folder by “Open in …” (⌘⇧T) in the terminal chosen above, e.g. lazygit, gitui, or tig status. It runs through your login shell, so your PATH and aliases apply; when it quits, the shell stays open in the folder. Leave empty to hide the action. Works with Terminal.app, iTerm2, Ghostty, kitty, Alacritty, and WezTerm."
+    },
+    {
+      "name": "gitClientApp",
+      "type": "appPicker",
+      "required": false,
+      "title": "Git Client",
+      "description": "A git app such as Fork, Tower, or GitHub Desktop, opened on the repository by “Open in …” (⌘⇧G). Leave empty to hide the action."
     }
   ],
   "dependencies": {
