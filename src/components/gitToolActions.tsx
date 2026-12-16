@@ -6,7 +6,7 @@ import { errorMessage } from "../lib/util";
 /**
  * "Open in <git tool>" (⌘⇧T) and "Open in <git client>" (⌘⇧G) for a repository, each only when its
  * preference is set. A function returning elements rather than a component, so the action panel gets plain
- * Action elements wherever it is used (the repository list, Review Changes).
+ * Action elements.
  */
 export function gitToolActions(fullPath: string) {
   const config = getConfig();

@@ -288,8 +288,20 @@ export async function runInTerminal(app: Application | undefined, dir: string, c
       ];
       break;
     case GHOSTTY_APP_ID:
+      // Launch arguments are config for the whole instance: a later "Open in Terminal" that macOS hands
+      // to this instance would open in this folder and run the (long deleted) script. So the instance
+      // quits with its last window instead of lingering, as Ghostty does by default on macOS.
       // Ghostty takes everything after -e as the command, so it has to come last.
-      argsFor = (script) => ["-n", ...target, "--args", `--working-directory=${dir}`, "-e", "/bin/sh", script];
+      argsFor = (script) => [
+        "-n",
+        ...target,
+        "--args",
+        `--working-directory=${dir}`,
+        "--quit-after-last-window-closed=true",
+        "-e",
+        "/bin/sh",
+        script,
+      ];
       break;
     default:
       throw new Error(

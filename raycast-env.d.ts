@@ -33,7 +33,11 @@ type ExtensionPreferences = {
   /** Terminal - Application used by the “Open in Terminal” action. Terminal.app, iTerm2, kitty, Alacritty, WezTerm, Ghostty, and Warp all open in the repository folder; Terminal.app, iTerm2, Ghostty, and Warp open it as a new tab when a window is already open. */
   "terminalApp"?: import("@raycast/api").Application,
   /** Primary Action - What Enter does on a repository or project in Search Repositories and Search Projects (in launchers that run it on a click, a click too). When it is not Open in Editor, the editor moves to ⌘↵. Show Details only shows them, so a click on another repository keeps them open; ⌘I hides them. */
-  "primaryAction": "editor" | "terminal" | "finder" | "details" | "remote"
+  "primaryAction": "editor" | "terminal" | "finder" | "details" | "remote",
+  /** Git Tool - A terminal git tool, run in the repository folder by “Open in …” (⌘⇧T) in the terminal chosen above, e.g. lazygit, gitui, or tig status. It runs through your login shell, with the PATH your login files set up (e.g. Homebrew's in ~/.zprofile); when it quits, your shell opens in the folder. Leave empty to hide the action. Works with Terminal.app, iTerm2, Ghostty, kitty, Alacritty, and WezTerm. */
+  "gitTool"?: string,
+  /** Git Client - A git app such as Fork, Tower, or GitHub Desktop, opened on the repository by “Open in …” (⌘⇧G). Leave empty to hide the action. */
+  "gitClientApp"?: import("@raycast/api").Application
 }
 
 /** Preferences accessible in all the extension's commands */
