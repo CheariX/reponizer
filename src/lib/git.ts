@@ -25,6 +25,9 @@ function gitEnv(): NodeJS.ProcessEnv {
   const dirs = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin", "/opt/homebrew/bin"];
   env.PATH = [...new Set([...dirs, ...(env.PATH ?? "").split(":")].filter(Boolean))].join(":");
   env.GIT_TERMINAL_PROMPT = "0";
+  // Like a shell prompt's status poll: no opportunistic index refresh, so `status` writes nothing
+  // (and no post-index-change hook runs) while the user may be working in the repo.
+  env.GIT_OPTIONAL_LOCKS = "0";
   env.GIT_SSH_COMMAND = env.GIT_SSH_COMMAND ?? "ssh -oBatchMode=yes";
   if (!env.SSH_AUTH_SOCK && fs.existsSync(ONE_PASSWORD_AGENT_SOCK)) {
     env.SSH_AUTH_SOCK = ONE_PASSWORD_AGENT_SOCK;
@@ -76,15 +79,32 @@ function sshAgentRefusal(stderr: string): string | undefined {
 export const SSH_APPROVAL_HINT = "If 1Password holds the key, approve the request from its menu bar icon.";
 
 /**
- * User config that changes the stdout we parse. `log.showSignature` prints gpg/ssh verification
- * ("Good "git" signature for …") into the output of `log --format=…`.
+ * Config every call overrides (the command line wins over every config file):
+ * - `log.showSignature` prints gpg/ssh verification ("Good "git" signature for …") into the output of
+ *   `log --format=…`, which we parse.
+ * - `core.fsmonitor` names a command that `status` runs. Anything with write access to `.git/config`
+ *   (a devcontainer or agent with the folder mounted) could plant one, and the scan runs `status` in
+ *   every repository.
  */
-const OUTPUT_CONFIG = ["-c", "log.showSignature=false"];
+const BASE_CONFIG = ["-c", "log.showSignature=false", "-c", "core.fsmonitor=false"];
+
+/**
+ * Commands whose hooks are the user's intent (git-lfs' pre-push and post-merge hooks among them).
+ * Every other call, the scan above all, runs without hooks: `fetch` triggers reference-transaction,
+ * `stash` post-index-change, and a hook planted in `.git/hooks` would run on every scan.
+ */
+const HOOK_COMMANDS = new Set(["pull", "push", "merge", "commit", "clone"]);
+
+/** The full argument list for running `args` in `cwd`. */
+function gitArgs(cwd: string, args: string[]): string[] {
+  const hooks = HOOK_COMMANDS.has(args[0] ?? "") ? [] : ["-c", "core.hooksPath=/dev/null"];
+  return [...BASE_CONFIG, ...hooks, "-C", cwd, ...args];
+}
 
 /** Run git in `cwd` and return trimmed stdout. Throws GitError with stderr detail on failure. */
 export async function git(cwd: string, args: string[], options: GitOptions = {}): Promise<string> {
   try {
-    const { stdout } = await execFileAsync("git", [...OUTPUT_CONFIG, "-C", cwd, ...args], {
+    const { stdout } = await execFileAsync("git", gitArgs(cwd, args), {
       env: gitEnv(),
       timeout: options.timeoutMs ?? 15_000,
       maxBuffer: 10 * 1024 * 1024,
@@ -128,7 +148,7 @@ echo "$?" >"$status.tmp" && mv "$status.tmp" "$status"
   const seconds = String(Math.ceil(timeoutMs / 1000));
   const child = spawn(
     "/bin/sh",
-    ["-c", script, "reponizer-git", files.output, files.status, seconds, ...OUTPUT_CONFIG, "-C", cwd, ...args],
+    ["-c", script, "reponizer-git", files.output, files.status, seconds, ...gitArgs(cwd, args)],
     { env: gitEnv(), detached: true, stdio: "ignore" },
   );
   child.unref();
