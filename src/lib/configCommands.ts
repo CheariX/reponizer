@@ -20,9 +20,17 @@ import { errorMessage } from "./util";
 /** Values that only switch a key on or off; anything else names a command. */
 const BOOLEAN = /^(true|false|yes|no|on|off|1|0|)$/i;
 
+/** The filter `git lfs install --local` writes into a repository's config, by exact value: it runs git-lfs. */
+const GIT_LFS_FILTER: Record<string, string> = {
+  "filter.lfs.clean": "git-lfs clean -- %f",
+  "filter.lfs.smudge": "git-lfs smudge -- %f",
+  "filter.lfs.process": "git-lfs filter-process",
+};
+
 /** A config entry runs a command (`name` as `git config --list` prints it: section and key lowercased). */
 export function runsCommand(name: string, value: string): boolean {
   const lower = name.toLowerCase();
+  if (GIT_LFS_FILTER[lower] === value.trim()) return false;
   const first = lower.indexOf(".");
   const last = lower.lastIndexOf(".");
   if (first < 0) return false;
