@@ -95,9 +95,14 @@ const BASE_CONFIG = ["-c", "log.showSignature=false", "-c", "core.fsmonitor=fals
  */
 const HOOK_COMMANDS = new Set(["pull", "push", "merge", "commit", "clone"]);
 
+/** The git command of `args`, past leading options such as `--literal-pathspecs`. */
+function subcommand(args: string[]): string {
+  return args.find((arg) => !arg.startsWith("-")) ?? "";
+}
+
 /** The full argument list for running `args` in `cwd`. */
 function gitArgs(cwd: string, args: string[]): string[] {
-  const hooks = HOOK_COMMANDS.has(args[0] ?? "") ? [] : ["-c", "core.hooksPath=/dev/null"];
+  const hooks = HOOK_COMMANDS.has(subcommand(args)) ? [] : ["-c", "core.hooksPath=/dev/null"];
   return [...BASE_CONFIG, ...hooks, "-C", cwd, ...args];
 }
 

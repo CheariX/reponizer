@@ -14,6 +14,7 @@ const STATUS_FILTERS = [
   "fork-behind",
   "offloaded",
   "sync-failed",
+  "runs-commands",
 ] as const;
 
 /** Filters of Search Repositories. */
@@ -96,6 +97,8 @@ export function matchesFilter(entry: RepoEntry, filter: Filter, syncFailure?: Sy
   if (filter === "attention") return attentionReasons(entry, syncFailure).length > 0;
   if (filter === "sync-failed") return entry.kind === "repo" && !!syncFailure;
   if (filter === "remote-issues") return hasRemoteIssue(entry);
+  // Trusted ones too: the filter is the overview of everything a repository's own .git runs.
+  if (filter === "runs-commands") return entry.kind === "repo" && !!entry.configCommands;
   if (filter === "offloaded") return entry.kind === "offloaded";
   if (filter === "dirty") {
     return entry.kind === "repo" && !!entry.status && totalChanges(entry.status) > 0;

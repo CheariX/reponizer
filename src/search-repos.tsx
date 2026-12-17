@@ -63,6 +63,7 @@ function FilterDropdown({
         <List.Dropdown.Item title="Forks Behind Upstream" value="fork-behind" icon={Icon.ArrowDown} />
         <List.Dropdown.Item title="Offloaded" value="offloaded" icon={Icon.Cloud} />
         <List.Dropdown.Item title="Sync Failures" value="sync-failed" icon={Icon.XMarkCircle} />
+        <List.Dropdown.Item title="Runs Commands" value="runs-commands" icon={Icon.Terminal} />
       </List.Dropdown.Section>
       <List.Dropdown.Section title="Sort Order">
         {SORT_ORDERS.map((order) => (
