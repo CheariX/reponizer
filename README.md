@@ -5,7 +5,7 @@ Reponizer keeps a large, structured git repository folder organized. It works wi
 ## Features
 
 - **Hierarchical overview** — all repositories grouped by host and owner, instantly searchable with the best matches first; or sorted by last activity, name, or size from the filter dropdown (`⌥⌘S`)
-- **Repo status at a glance** — branch, ahead/behind counts, uncommitted changes and untracked files (counted apart), merge conflicts, stashes, and size on disk
+- **Repo status at a glance** — branch, ahead/behind counts, uncommitted changes and untracked files (counted apart), merge conflicts, an unfinished rebase or merge, stashes, and size on disk
 - **Remote auditing** — flags repos whose `origin` does not match their location (and repos without any remote), with one-key auto-fix, folder relocation, and duplicate detection
 - **Remote management** — add, edit, rename, and delete remotes; switch any remote between SSH and HTTPS
 - **Host aliases** — keep short folder names like `buw` for long hosts like `git.uni-wuppertal.de`; auditing, cloning, and relocation all understand the mapping

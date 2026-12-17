@@ -16,6 +16,7 @@ import {
 } from "./hosting";
 import { assertRelocationTarget, pruneEmptyParents, relocateRepo, type OpResult } from "./ops";
 import { normalizeRemoteUrl, originUrlOf, parseRemoteUrl, relativePathForUrl } from "./remotes";
+import { OPERATION_WORDS } from "./operations";
 import { trackedChanges } from "./status";
 import { planTarget, type TargetInput } from "./targets";
 import type { ForkInfo, RemoteInfo, Repo, RepoEntry, Visibility } from "./types";
@@ -462,6 +463,7 @@ export async function syncForkRepo(repo: Repo): Promise<OpResult> {
   const base = { fullPath: repo.fullPath, relativePath: repo.relativePath };
   if (!repo.fork) return { ...base, ok: true, skipped: "no upstream remote" };
   if (!repo.status) return { ...base, ok: false, error: repo.error ?? "status unknown" };
+  if (repo.operation) return { ...base, ok: true, skipped: OPERATION_WORDS[repo.operation].reason.toLowerCase() };
   if (repo.status.detached) return { ...base, ok: true, skipped: "detached HEAD" };
   if (repo.status.conflicted > 0) return { ...base, ok: true, skipped: "merge conflicts" };
   // Like pull: untracked files don't block, the ff-only merge refuses on its own when it would overwrite one.

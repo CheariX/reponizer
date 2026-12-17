@@ -4,6 +4,7 @@
 
 - Uncommitted changes and untracked files are shown apart: a yellow pencil counts changes to tracked files, a muted question mark counts untracked files and folders, so a stray `.DS_Store` or a local `.vscode/` no longer looks like forgotten work
 - New filters: "Uncommitted Changes" lists repositories with changes to tracked files, "Untracked Files" those with untracked files; "Dirty" (the former "Uncommitted Changes") still lists both. Search Projects gets the same "Dirty" and "Uncommitted Changes" filters
+- A rebase, merge, cherry-pick, revert, bisect or patch series (`git am`) left unfinished shows as a tag on the row ("rebasing", "merging", …) and under "Needs Attention"; Pull and Sync from Upstream skip such a repository
 - Pull All, Pull and Sync from Upstream no longer skip a repository just because it has untracked files; git still refuses when a pull would overwrite one
 - Offload now always checks for untracked files, also when git is configured not to show them (`status.showUntrackedFiles=no`)
 - The menu bar gets an "Uncommitted" section beside "Needs Attention" and "Unpushed"; each section shows its count and ends with an item that opens the list on the matching filter

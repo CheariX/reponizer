@@ -1,5 +1,6 @@
 import { Color, Icon, List } from "@raycast/api";
 import { isExpectedRemoteState } from "../lib/filters";
+import { OPERATION_WORDS } from "../lib/operations";
 import { hasUnpublishedBranch } from "../lib/ops";
 import { protocolOf } from "../lib/remotes";
 import type { SortOrder } from "../lib/sorting";
@@ -49,6 +50,13 @@ function repoAccessories(repo: Repo): List.Item.Accessory[] {
   }
   const status = repo.status;
   if (status) {
+    if (repo.operation) {
+      const words = OPERATION_WORDS[repo.operation];
+      accessories.push({
+        tag: { value: words.tag, color: Color.Orange },
+        tooltip: `${words.reason}: continue or abort it in your git tool`,
+      });
+    }
     if (status.conflicted > 0) {
       accessories.push({ tag: { value: "conflicts", color: Color.Red }, tooltip: "Merge conflicts" });
     }
@@ -198,6 +206,12 @@ function RepoDetail({ entry, syncFailure }: { entry: RepoEntry; syncFailure?: Sy
                     : `${status.ahead} ahead · ${status.behind} behind`
                 }
               />
+              {entry.operation && (
+                <Meta.Label
+                  title="In Progress"
+                  text={{ value: OPERATION_WORDS[entry.operation].reason, color: Color.Orange }}
+                />
+              )}
               <Meta.Label
                 title="Changes"
                 text={`${status.staged} staged · ${status.unstaged} unstaged · ${status.untracked} untracked`}

@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getConfig } from "./config";
 import { git, GitError } from "./git";
+import { OPERATION_WORDS } from "./operations";
 import { OFFLOAD_FILE } from "./scan";
 import { trackedChanges } from "./status";
 import type { Protocol, Repo } from "./types";
@@ -62,6 +63,7 @@ export function pullSkip(repo: Repo): OpResult | undefined {
   const base = { fullPath: repo.fullPath, relativePath: repo.relativePath };
   if (repo.remotes.length === 0) return { ...base, ok: true, skipped: "no remotes" };
   if (!repo.status) return { ...base, ok: false, error: repo.error ?? "status unknown" };
+  if (repo.operation) return { ...base, ok: true, skipped: OPERATION_WORDS[repo.operation].reason.toLowerCase() };
   if (repo.status.detached) return { ...base, ok: true, skipped: "detached HEAD" };
   if (!repo.status.upstream) return { ...base, ok: true, skipped: "no upstream" };
   if (repo.status.conflicted > 0) return { ...base, ok: true, skipped: "merge conflicts" };

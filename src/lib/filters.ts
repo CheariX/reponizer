@@ -1,3 +1,4 @@
+import { OPERATION_WORDS } from "./operations";
 import { needsPush } from "./ops";
 import { trackedChanges } from "./status";
 import { SYNC_WORDS, type SyncFailure } from "./syncState";
@@ -78,6 +79,7 @@ export function attentionReasons(entry: RepoEntry, syncFailure?: SyncFailure): s
     reasons.push(entry.remoteCheck.message);
   }
   if (entry.duplicateOf?.length) reasons.push(`Same origin as ${entry.duplicateOf.join(", ")}`);
+  if (entry.operation) reasons.push(OPERATION_WORDS[entry.operation].reason);
   if (entry.status) {
     if (entry.status.conflicted > 0) reasons.push("Merge conflicts");
     if (entry.status.ahead > 0 && entry.status.behind > 0) reasons.push("Diverged from upstream");

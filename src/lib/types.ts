@@ -22,6 +22,9 @@ export interface RepoStatus {
   stashes: number;
 }
 
+/** A git operation started and not finished, found by the files git keeps in the git dir meanwhile. */
+export type RepoOperation = "rebase" | "merge" | "cherry-pick" | "revert" | "bisect" | "am";
+
 export type RemoteCheckState =
   | "ok" // origin matches the repo's location under the root
   | "mismatch" // origin points somewhere else than the location implies
@@ -80,6 +83,8 @@ export interface Repo extends RepoEntryBase {
   lastCommitAt?: string;
   /** Last change of HEAD's reflog (commit, checkout, pull, reset, …); absent without a reflog. */
   headMovedAt?: string;
+  /** An operation left unfinished (an interrupted rebase, an unconcluded merge, …). */
+  operation?: RepoOperation;
   /** Relative paths of other repos sharing the same normalized origin. */
   duplicateOf?: string[];
   /** Set when the repo could not be inspected (corrupt .git, git failure, …). */

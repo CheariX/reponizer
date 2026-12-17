@@ -6,6 +6,7 @@ import { git } from "./git";
 import { checkProjectRemotes, checkRemotes, normalizeRemoteUrl } from "./remotes";
 import { findProjectDirs, findRepoDirs, isProjectPath, OFFLOAD_FILE } from "./scan";
 import { directorySizes } from "./sizes";
+import { operationInProgress } from "./operations";
 import { parseStatus } from "./status";
 import type {
   OffloadedRepo,
@@ -98,6 +99,7 @@ export async function inspectRepo(root: string, fullPath: string, protocol: Prot
       fork,
       lastCommitAt: lastCommitAt || undefined,
       headMovedAt,
+      operation: operationInProgress(fullPath),
     };
   } catch (error) {
     return {
